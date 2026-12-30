@@ -197,7 +197,6 @@ function AutoResearch() {
             <h2>{research.question}</h2>
 
             {snapshot && <p className="research-warning">Saved snapshot. Web search is off. Run a new search for fresh results.</p>}
-            <Report data={research} />
             <AIAnswer key={research.reportTime} answer={research.ai_answer} />
 
             <div className="research-statistics">
@@ -339,6 +338,7 @@ function AutoResearch() {
               </p>
             ))}
 
+            <Report data={research} />
           </section>
         )}
 
