@@ -427,12 +427,21 @@ def open_passage(body: OpenRequest):
 
 
 from .auto_research import ResearchRequest, perform_research
+from .auto_extract import extract_research_evidence
 
 
 @app.post("/v1/research", tags=["Automatic Research"])
 async def automatic_research(body: ResearchRequest):
-    return await perform_research(
+    research = await perform_research(
         body,
+        answer,
+        AnswerRequest
+    )
+
+    return await extract_research_evidence(
+        body,
+        research,
+        inspect_page,
         answer,
         AnswerRequest
     )

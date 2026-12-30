@@ -12,6 +12,7 @@ function AutoResearch() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [allowWeb, setAllowWeb] = useState(true);
+  const [autoExtract, setAutoExtract] = useState(true);
 
   const handleResearch = async (event) => {
     event.preventDefault();
@@ -33,7 +34,8 @@ function AutoResearch() {
           role: "general",
           freshness: "any",
           limit: 5,
-          allow_web: allowWeb
+          allow_web: allowWeb,
+          auto_extract: allowWeb && autoExtract
         })
       });
 
@@ -123,6 +125,18 @@ function AutoResearch() {
           </label>
 
           {allowWeb && (
+            <label className="research-toggle">
+              <input
+                type="checkbox"
+                checked={autoExtract}
+                disabled={loading}
+                onChange={(e) => setAutoExtract(e.target.checked)}
+              />
+              Automatically extract and save up to 3 web sources
+            </label>
+          )}
+
+          {allowWeb && (
             <p className="research-privacy">
               Your question may be sent to Tavily through Produck.
             </p>
@@ -133,7 +147,11 @@ function AutoResearch() {
         {loading && (
           <div className="research-loading" role="status">
             <div className="research-spinner"></div>
-            <p>Looking for relevant evidence...</p>
+            <p>
+              {allowWeb && autoExtract
+                ? "Researching and collecting supporting evidence..."
+                : "Looking for relevant evidence..."}
+            </p>
           </div>
         )}
 
@@ -165,6 +183,58 @@ function AutoResearch() {
               </div>
 
             </div>
+
+            {research.extraction_attempts > 0 && (
+              <div className="auto-extract-panel">
+
+                <h3>Automatic Evidence Collection</h3>
+
+                <div className="extraction-stats">
+
+                  <div>
+                    <strong>{research.extraction_attempts}</strong>
+                    <span>Sources attempted</span>
+                  </div>
+
+                  <div>
+                    <strong>{research.sources_saved}</strong>
+                    <span>Sources saved</span>
+                  </div>
+
+                  <div>
+                    <strong>{research.extraction_errors.length}</strong>
+                    <span>Extraction errors</span>
+                  </div>
+
+                </div>
+
+                {research.extracted_sources.map((source) => (
+                  <div
+                    className="extracted-source-item"
+                    key={source.source_id}
+                  >
+                    <div>
+                      <strong>{source.title}</strong>
+                      <p>
+                        {source.extract_chars.toLocaleString()} characters
+                        · {source.passage_count} matching passages
+                      </p>
+                    </div>
+
+                    <span className="extracted-label">
+                      ✓ Saved
+                    </span>
+                  </div>
+                ))}
+
+                {research.extraction_errors.map((item, index) => (
+                  <p className="research-warning" key={index}>
+                    {item.url} — {item.error}
+                  </p>
+                ))}
+
+              </div>
+            )}
 
             <p className="research-summary">
               {research.local_report.summary}
@@ -202,13 +272,13 @@ function AutoResearch() {
               </div>
             )}
 
-            {research.mode === "web" && (
+            {research.web_results.length > 0 && (
               <>
                 <div className="research-web-heading">
                   <h2>Discovered web sources</h2>
                   <p>
-                    These results have not been verified yet.
-                    Inspect a source to extract its evidence.
+                    Additional web results are available below.
+                    You can inspect individual sources manually.
                   </p>
                 </div>
 
