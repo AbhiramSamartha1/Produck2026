@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import SearchResultCard from "./SearchResultCard";
 import "./SearchBar.css";
 
 const API_URL = import.meta.env.VITE_API_URL || "http://127.0.0.1:8000";
@@ -49,7 +50,7 @@ function SearchBar() {
       setSearched(true);
 
     } catch (err) {
-      setError(err.message || "Unable to connect to backend.");
+      setError(err.message);
     } finally {
       setLoading(false);
     }
@@ -59,12 +60,33 @@ function SearchBar() {
     <main className="search-page">
       <div className="search-container">
 
+        <div style={{
+          display: "flex",
+          justifyContent: "flex-end",
+          marginBottom: "24px"
+        }}>
+          <a
+            href="/saved-sources.html"
+            style={{
+              color: "#2563eb",
+              textDecoration: "none",
+              fontWeight: 600,
+              background: "#eff6ff",
+              padding: "12px 20px",
+              borderRadius: "10px"
+            }}
+          >
+            Saved Sources →
+          </a>
+        </div>
+
         <header className="search-header">
           <h1>Proofline</h1>
           <p>Search the web. Discover evidence.</p>
         </header>
 
         <form className="search-form" onSubmit={handleSearch}>
+
           <input
             type="search"
             placeholder="What would you like to research?"
@@ -91,6 +113,7 @@ function SearchBar() {
           >
             {loading ? "Searching..." : "Search"}
           </button>
+
         </form>
 
         {loading && (
@@ -108,35 +131,17 @@ function SearchBar() {
 
         {searched && (
           <section className="search-results">
+
             <h2>{results.length} results found</h2>
 
             {results.map((result, index) => (
-              <article
-                className="result-card"
+              <SearchResultCard
                 key={`${result.url}-${index}`}
-              >
-                <span className="result-number">
-                  {index + 1}
-                </span>
-
-                <h3>
-                  <a
-                    href={result.url}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                  >
-                    {result.title || result.url}
-                  </a>
-                </h3>
-
-                <div className="result-url">
-                  {result.url}
-                </div>
-
-                <p>{result.snippet}</p>
-
-              </article>
+                result={result}
+                index={index}
+              />
             ))}
+
           </section>
         )}
 
