@@ -1,3 +1,4 @@
+import DeleteConfirm, { HistoryActions } from "./DeleteConfirm";
 import React, { useState } from "react";
 import { createPortal } from "react-dom";
 import "./ResearchTools.css";
@@ -49,6 +50,7 @@ export function AwayHistory() {
 }
 
 export function History({ store, restore, disabled }) {
+  const [pending, setPending] = useState(null);
   const dialog = React.useRef(null);
   const filterInput = React.useRef(null);
   const [slot, setSlot] = useState(null);
@@ -82,22 +84,31 @@ export function History({ store, restore, disabled }) {
       <div className="pl-tools">
         <input ref={filterInput} type="search" aria-label="Search history" placeholder="Find a question" value={filter}
           onChange={e => setFilter(e.target.value)} />
-        <button disabled={disabled || !store.entries.length} onClick={() => {
-          if (confirm("Clear all report snapshots from this browser?")) store.save([]);
-        }}>Clear history</button>
+        <button disabled={disabled || !store.entries.length}
+          onClick={() => setPending({ all: true })}>Clear history</button>
       </div>
       {!rows.length && <p>No matching reports.</p>}
       {rows.map(row => <div className="pl-row" key={row.reportTime}>
         <button disabled={disabled} onClick={() => { dialog.current.close(); restore(row); }}>
           {row.question}<small>{new Date(row.reportTime).toLocaleString()}</small>
         </button>
-        <button disabled={disabled} onClick={() => {
-          if (confirm("Remove this report from browser history?"))
-            store.save(store.entries.filter(r => r.reportTime !== row.reportTime));
-        }}>Remove</button>
+        <HistoryActions question={row.question} disabled={disabled}
+          onDelete={() => setPending({ row })} />
       </div>)}
       </div>
     </dialog>
+    {pending && <DeleteConfirm
+      title={pending.all ? "Clear research history?" : "Delete this report?"}
+      item={pending.all ? "All reports in this browser" : pending.row.question}
+      description="This cannot be undone. Your saved sources will stay in the library."
+      action={pending.all ? "Clear history" : "Delete"}
+      onCancel={() => setPending(null)}
+      onConfirm={() => {
+        store.save(pending.all ? [] : store.entries.filter(r => r.reportTime !== pending.row.reportTime));
+        setPending(null);
+        requestAnimationFrame(() => filterInput.current?.focus());
+      }}
+    />}
   </>, slot);
 }
 

@@ -1,3 +1,4 @@
+import DeleteConfirm from "./DeleteConfirm";
 import { Link } from "react-router-dom";
 import React, { useEffect, useState } from "react";
 import "./SavedSources.css";
@@ -10,6 +11,7 @@ function SavedSources() {
   const [search, setSearch] = useState("");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [pendingSource, setPendingSource] = useState(null);
   const [deleting, setDeleting] = useState(null);
   const [message, setMessage] = useState("");
 
@@ -61,12 +63,6 @@ function SavedSources() {
   }, []);
 
   const deleteSource = async (source) => {
-    const confirmed = window.confirm(
-      `Permanently delete "${source.title || source.url}" and its saved passages?`
-    );
-
-    if (!confirmed) return;
-
     setDeleting(source.id);
     setError("");
     setMessage("");
@@ -279,7 +275,7 @@ function SavedSources() {
 
                   <button
                     className="library-delete"
-                    onClick={() => deleteSource(source)}
+                    onClick={() => setPendingSource(source)}
                     disabled={deleting !== null}
                   >
                     {deleting === source.id
@@ -296,6 +292,16 @@ function SavedSources() {
         )}
 
       </div>
+      {pendingSource && <DeleteConfirm
+        title="Delete saved source?"
+        item={pendingSource.title || pendingSource.url}
+        description="This permanently deletes the source and its saved passages. Copies in browser history will remain."
+        onCancel={() => setPendingSource(null)}
+        onConfirm={() => {
+          setPendingSource(null);
+          deleteSource(pendingSource);
+        }}
+      />}
     </main>
   );
 }
