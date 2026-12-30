@@ -104,6 +104,27 @@ def score_page(query, role, title, snippet, url, doc_host, position, hint, today
         "provider_rank": max(1, 11 - position),
         "spam_penalty": -min(30, 12 * len(flags)),
     }
+    # Prefer default-language documentation for clearly English queries.
+    # This is a narrow URL heuristic, not automatic language detection.
+    english_cues = {
+        "what", "how", "why", "does", "using", "request",
+        "body", "validation", "documentation", "tutorial",
+        "example", "examples",
+    }
+    query_words = set(words(query))
+    doc_path = (url.path or "/").lower()
+    localized_path = re.match(
+        r"^/[a-z]{2}(?:-[a-z]{2})?/",
+        doc_path,
+    )
+
+    if (
+        doc_host
+        and len(query_words & english_cues) >= 2
+        and not localized_path
+    ):
+        points["language_preference"] = 4
+
     total = max(0, sum(points.values()))
     reasons = [f"{len(matched)}/{len(terms)} query terms" if terms else "no content terms"]
     if doc_host:

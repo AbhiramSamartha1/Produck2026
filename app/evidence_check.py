@@ -10,7 +10,11 @@ from .ranking import STOP, normalize
 
 WORD_RE = re.compile(r"[^\W_]+(?:[.'][^\W_]+)*")
 QUOTES = re.compile(r'"([^"\n]+)"|“([^”\n]+)”')
-STOP_WORDS = STOP | {"were", "will", "would", "could"}
+STOP_WORDS = STOP | {
+    "were", "will", "would", "could",
+    "documentation", "docs", "webpage", "website",
+    "article", "tutorial",
+}
 
 
 class EvidenceCheck(BaseModel):
