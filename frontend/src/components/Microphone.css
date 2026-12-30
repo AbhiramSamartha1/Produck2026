@@ -26,3 +26,31 @@
 .research-input-row .dictation-controls .dictation-pause:hover { background: #ddd7ff; }
 .research-input-row .dictation-controls button:disabled { opacity: .58; transform: none; }
 .mic-notice { overflow-wrap: anywhere; }
+
+/* Compact microphone controls */
+.research-input-row .dictation-controls {
+  top: 13px;
+  right: 12px;
+  gap: 5px;
+}
+
+.research-input-row .dictation-controls .proofline-mic {
+  width: 34px;
+  height: 34px;
+  min-width: 34px;
+  padding: 0;
+  border-radius: 50%;
+}
+
+.dictation-controls .proofline-mic svg {
+  width: 17px;
+  height: 17px;
+}
+
+.research-input-row .question-entry input {
+  padding-right: 56px;
+}
+
+.research-input-row .question-entry:has(.dictation-use) input {
+  padding-right: 96px;
+}
