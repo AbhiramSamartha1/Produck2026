@@ -1,0 +1,52 @@
+name: proofline-starter
+
+x-backend: &backend
+  build: .
+  volumes:
+    - ./app:/srv/app:ro
+    - ./migrations:/srv/migrations:ro
+
+x-local-url: &local-url postgresql://postgres:postgres@postgres:5432/proofline
+
+services:
+  postgres:
+    image: postgres:16
+    environment:
+      POSTGRES_DB: proofline
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - proofline-postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d proofline"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  migrate:
+    <<: *backend
+    command: ["python", "-m", "app.migrate"]
+    environment:
+      DATABASE_URL: *local-url
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  api:
+    <<: *backend
+    command: ["python", "-m", "uvicorn", "app.main:app", "--host", "0.0.0.0", "--reload", "--reload-dir", "app"]
+    ports:
+      - "127.0.0.1:8000:8000"
+    environment:
+      DATABASE_URL: *local-url
+      EVIDENCE_API_KEY: ${EVIDENCE_API_KEY:-}
+      PROOFLINE_CONNECTOR_TOKEN: ${PROOFLINE_CONNECTOR_TOKEN:-}
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:5173,http://127.0.0.1:5173}
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+
+volumes:
+  proofline-postgres:
