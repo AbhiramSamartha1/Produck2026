@@ -1,3 +1,4 @@
+import { Link } from "react-router-dom";
 import React, { useEffect, useState } from "react";
 import "./SavedSources.css";
 
@@ -130,18 +131,7 @@ function SavedSources() {
 
       <div className="library-container">
 
-        <nav className="library-nav">
-          <a href="/search.html" className="library-brand">
-            Proofline
-          </a>
-
-          <div className="library-links">
-            <a href="/search.html">Search</a>
-            <a href="/saved-sources.html" className="active-link">
-              Saved Sources
-            </a>
-          </div>
-        </nav>
+        
 
         <header className="library-header">
           <div>
@@ -214,9 +204,9 @@ function SavedSources() {
               Search the web and inspect a result to save evidence.
             </p>
 
-            <a href="/search.html" className="library-start">
+            <Link to="/search" className="library-start">
               Start Searching
-            </a>
+            </Link>
           </div>
         )}
 

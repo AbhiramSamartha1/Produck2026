@@ -53,10 +53,7 @@ export default function App() {
 
   return (
     <main className="shell">
-      <header className="topbar">
-        <a className="brand" href="/" aria-label="Proofline home"><span className="brand-mark">P</span> proofline</a>
-        <span className="status"><i /> evidence search</span>
-      </header>
+      
 
       <section className="intro">
         <p className="kicker">Search with receipts</p>

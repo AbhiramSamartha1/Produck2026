@@ -77,11 +77,7 @@ function SearchBar() {
 
       <div className="search-container">
 
-        <nav className="search-navigation">
-          <a href="/saved-sources.html">
-            Saved Sources →
-          </a>
-        </nav>
+        
 
         <header className="search-header">
           <h1>Proofline</h1>
