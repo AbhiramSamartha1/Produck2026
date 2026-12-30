@@ -23,6 +23,70 @@ from .passages import INSTRUCTION, index_source
 from .discovery import InspectRequest, extract, router as search_router
 from .transport import router as connector_router
 
+MAX_REQUEST_BYTES = 2 * 1024 * 1024
+
+
+class RequestSizeLimit:
+    """Reject oversized API request bodies before application processing."""
+
+    def __init__(self, app):
+        self.app = app
+
+    async def __call__(self, scope, receive, send):
+        if scope["type"] != "http" or not scope["path"].startswith("/v1/"):
+            await self.app(scope, receive, send)
+            return
+
+        async def reject():
+            response = JSONResponse(
+                {"detail": "Request body exceeds 2 MiB."},
+                status_code=413,
+            )
+            await response(scope, receive, send)
+
+        headers = dict(scope.get("headers", []))
+        length = headers.get(b"content-length")
+
+        if length is not None:
+            try:
+                if int(length) > MAX_REQUEST_BYTES:
+                    await reject()
+                    return
+            except ValueError:
+                pass
+
+        received = 0
+
+        async def limited_receive():
+            nonlocal received
+            message = await receive()
+            if message["type"] == "http.request":
+                received += len(message.get("body", b""))
+                if received > MAX_REQUEST_BYTES:
+                    raise RequestBodyTooLarge()
+            return message
+
+        response_started = False
+
+        async def tracked_send(message):
+            nonlocal response_started
+            if message["type"] == "http.response.start":
+                response_started = True
+            await send(message)
+
+        try:
+            await self.app(scope, limited_receive, tracked_send)
+        except RequestBodyTooLarge:
+            if not response_started:
+                await reject()
+            else:
+                raise
+
+
+class RequestBodyTooLarge(Exception):
+    pass
+
+
 API_KEY = os.environ.get("EVIDENCE_API_KEY")
 app = FastAPI(
     title="Proofline Evidence API",
@@ -30,6 +94,7 @@ app = FastAPI(
     version="0.3.0",
 )
 app.include_router(connector_router)
+app.add_middleware(RequestSizeLimit)
 app.include_router(search_router)
 app.add_middleware(
     CORSMiddleware,
