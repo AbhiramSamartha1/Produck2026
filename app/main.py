@@ -428,6 +428,7 @@ def open_passage(body: OpenRequest):
 
 from .auto_research import ResearchRequest, perform_research
 from .auto_extract import extract_research_evidence
+from .evidence_ai import attach_ai_answer
 
 
 @app.post("/v1/research", tags=["Automatic Research"])
@@ -438,10 +439,16 @@ async def automatic_research(body: ResearchRequest):
         AnswerRequest
     )
 
-    return await extract_research_evidence(
+    research = await extract_research_evidence(
         body,
         research,
         inspect_page,
         answer,
         AnswerRequest
+    )
+
+    return await attach_ai_answer(
+        research,
+        open_passage,
+        OpenRequest
     )

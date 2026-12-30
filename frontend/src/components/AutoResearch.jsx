@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import SearchResultCard from "./SearchResultCard";
 import CitationViewer from "./CitationViewer";
+import AIAnswer from "./AIAnswer";
 import "./AutoResearch.css";
 
 const API_URL =
@@ -149,8 +150,8 @@ function AutoResearch() {
             <div className="research-spinner"></div>
             <p>
               {allowWeb && autoExtract
-                ? "Researching and collecting supporting evidence..."
-                : "Looking for relevant evidence..."}
+                ? "Researching sources and preparing your AI answer..."
+                : "Reviewing evidence and preparing your answer..."}
             </p>
           </div>
         )}
@@ -165,6 +166,8 @@ function AutoResearch() {
           <section className="research-output">
 
             <h2>{research.question}</h2>
+
+            <AIAnswer answer={research.ai_answer} />
 
             <div className="research-statistics">
 
