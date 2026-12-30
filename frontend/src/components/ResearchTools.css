@@ -70,3 +70,29 @@ dialog.pl-history {
 .pl-history .pl-tools button.pl-clear-all:hover:enabled { background: #5141ba; color: white; }
 .pl-history .pl-tools button.pl-clear-all:disabled { cursor: not-allowed; opacity: .48; }
 .pl-clear-all:focus-visible { outline: 3px solid #7464dc; outline-offset: 2px; }
+
+/* Keep the panel scrollable without a visible scrollbar. */
+dialog.pl-history { scrollbar-width: none; }
+dialog.pl-history::-webkit-scrollbar { display: none; width: 0; }
+.pl-more-reports {
+  width: 100%; height: 48px; border-radius: 12px; border: 1px solid #dcd5ff;
+  background: #f4f1ff; color: #4935ad; font-size: 14px; font-weight: 700;
+  display: flex; align-items: center; justify-content: center; gap: 6px; cursor: pointer;
+}
+.pl-more-reports:enabled:hover { background: #eae5ff; }
+.pl-more-reports:focus-visible { outline: 3px solid #7665de; outline-offset: 2px; }
+.pl-more-reports:disabled { cursor: wait; }
+.pl-history-count { margin-top: 9px; font-size: 12px; text-align: center; color: #64617b; }
+.pl-ducks { display: inline-flex; align-items: center; gap: 5px; }
+.pl-ducks svg { --delay: 0ms; }
+.pl-ducks svg:nth-child(2) { --delay: 165ms; }
+.pl-ducks svg:nth-child(3) { --delay: 330ms; }
+.pl-bill-top, .pl-bill-bottom { transform-origin: 32px 17px; animation: pl-bill 390ms ease-in-out var(--delay) 2; }
+.pl-bill-top { --angle: -12deg; }
+.pl-bill-bottom { --angle: 31deg; }
+.pl-quack-lines { opacity: 0; animation: pl-call 390ms ease-out var(--delay) 2; }
+@keyframes pl-bill { 0%, 68%, 100% { transform: rotate(0deg); } 24%, 38% { transform: rotate(var(--angle)); } }
+@keyframes pl-call { 0%, 62%, 100% { opacity: 0; } 20%, 38% { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) {
+  .pl-bill-top, .pl-bill-bottom, .pl-quack-lines { animation: none; }
+}

@@ -49,6 +49,27 @@ export function AwayHistory() {
     restore={row => navigate("/", { state: { reportTime: row.reportTime } })} />;
 }
 
+const PAGE_SIZE = 8;
+
+function QuackTrio() {
+  return <span className="pl-ducks" aria-hidden="true">
+    {[0, 1, 2].map(i => (
+      <svg key={i} viewBox="0 0 50 40" width="45" height="36" fill="none"
+        stroke="#392949" strokeWidth="1.55" strokeLinecap="round" strokeLinejoin="round">
+        <ellipse cx="19" cy="36" rx="14" ry="1.5" fill="#d4cefa" stroke="none"/>
+        <path d="M4 18q5 4 12 2C10 8 23 1 31 7q7 5 2 14c4 9-3 14-14 14C9 35 3 30 4 18Z" fill={["#ffcf4a","#ffe685","#ffc046"][i]}/>
+        <path d="M9 23q8 4 12-1c5 8-9 12-12 1Z" fill="#ffb72d"/>
+        <circle cx="28" cy="12" r="2.1" fill="#302539" stroke="none"/>
+        <circle cx="28.6" cy="11.4" r=".65" fill="white" stroke="none"/>
+        <ellipse cx="23" cy="17" rx="3" ry="1.75" fill="#f59669" stroke="none"/>
+        <path className="pl-bill-bottom" d="M32 17h10q-1 5-9 3Z" fill="#f47a29"/>
+        <path className="pl-bill-top" d="M32 17l2-4q2 2 6 1l3 3Z" fill="#ff9c32"/>
+        <path className="pl-quack-lines" d="M43 10l3-3m0 9h3m-6 6 3 3" stroke="#6750cf" strokeWidth="2"/>
+      </svg>
+    ))}
+  </span>;
+}
+
 export function History({ store, restore, disabled }) {
   const [pending, setPending] = useState(null);
   const dialog = React.useRef(null);
@@ -56,6 +77,41 @@ export function History({ store, restore, disabled }) {
   const [slot, setSlot] = useState(null);
   React.useEffect(() => { setSlot(document.getElementById("history-slot")); }, []);
   const [filter, setFilter] = useState("");
+  const [limit, setLimit] = useState(PAGE_SIZE);
+  const [quacking, setQuacking] = useState(false);
+  const timer = React.useRef(null);
+  const focusNext = React.useRef(null);
+  React.useEffect(() => () => clearTimeout(timer.current), []);
+
+  function resetList(value) {
+    clearTimeout(timer.current);
+    timer.current = null;
+    focusNext.current = null;
+    setQuacking(false);
+    setLimit(PAGE_SIZE);
+    setFilter(value);
+    if (dialog.current) dialog.current.scrollTop = 0;
+  }
+
+  function loadMore() {
+    if (timer.current !== null) return;
+    setQuacking(true);
+    timer.current = setTimeout(() => {
+      timer.current = null;
+      focusNext.current = limit;
+      setLimit(n => n + PAGE_SIZE);
+      setQuacking(false);
+    }, window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 250 : 1150);
+  }
+
+  React.useLayoutEffect(() => {
+    if (focusNext.current === null) return;
+    const next = dialog.current?.querySelectorAll(".pl-row")[focusNext.current];
+    focusNext.current = null;
+    next?.querySelector("button")?.focus({ preventScroll: true });
+    next?.scrollIntoView({ block: "nearest" });
+  }, [limit]);
+
   const rows = store.entries.filter(row => row.question.toLowerCase().includes(filter.trim().toLowerCase()));
   if (!slot) return null;
   return createPortal(<>
@@ -69,7 +125,7 @@ export function History({ store, restore, disabled }) {
       <span>Research history</span>
     </button>
     <dialog ref={dialog} aria-labelledby="pl-history-title" className="pl-history"
-      onClose={() => setFilter("")} onClick={e => {
+      onClose={() => resetList("")} onClick={e => {
         if (e.target === e.currentTarget) dialog.current.close();
       }}>
       <div className="pl-history-inner">
@@ -83,7 +139,7 @@ export function History({ store, restore, disabled }) {
       <p>Opening a snapshot uses no web searches. Removing it leaves PostgreSQL sources unchanged.</p>
       <div className="pl-tools">
         <input ref={filterInput} type="search" aria-label="Search history" placeholder="Find a question" value={filter}
-          onChange={e => setFilter(e.target.value)} />
+          onChange={e => resetList(e.target.value)} />
         <button type="button" className="pl-clear-all"
           title="Clear all research history" aria-label="Clear all research history"
           disabled={disabled || !store.entries.length}
@@ -97,13 +153,24 @@ export function History({ store, restore, disabled }) {
         </button>
       </div>
       {!rows.length && <p>No matching reports.</p>}
-      {rows.map(row => <div className="pl-row" key={row.reportTime}>
+      {rows.slice(0, limit).map(row => <div className="pl-row" key={row.reportTime}>
         <button disabled={disabled} onClick={() => { dialog.current.close(); restore(row); }}>
           {row.question}<small>{new Date(row.reportTime).toLocaleString()}</small>
         </button>
         <HistoryActions question={row.question} disabled={disabled}
           onDelete={() => setPending({ row })} />
       </div>)}
+      {rows.length > limit && <button type="button" className="pl-more-reports"
+        onClick={loadMore} disabled={quacking || disabled}
+        aria-label={quacking ? "Loading more reports" : "Load more reports"}>
+        {quacking ? <QuackTrio /> : <>Load More
+          <svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16">
+            <path d="m4 6 4 4 4-4" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"/>
+          </svg></>}
+      </button>}
+      {rows.length > PAGE_SIZE && <div className="pl-history-count" role="status">
+        {quacking ? "Loading older reports…" : "Showing " + Math.min(limit, rows.length) + " of " + rows.length}
+      </div>}
       </div>
     </dialog>
     {pending && <DeleteConfirm
@@ -113,6 +180,7 @@ export function History({ store, restore, disabled }) {
       action={pending.all ? "Clear history" : "Delete"}
       onCancel={() => setPending(null)}
       onConfirm={() => {
+        if (pending.all) resetList("");
         store.save(pending.all ? [] : store.entries.filter(r => r.reportTime !== pending.row.reportTime));
         setPending(null);
         requestAnimationFrame(() => filterInput.current?.focus());
