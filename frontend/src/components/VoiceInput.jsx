@@ -1,109 +1,90 @@
 import React, { useEffect, useRef, useState } from "react";
+import "./Microphone.css";
 
-export default function VoiceInput({ api, disabled, onText, onBusy }) {
-  const [state, setState] = useState("");
-  const [notice, setNotice] = useState("");
+export default function VoiceInput({ disabled, onText, onBusy }) {
   const current = useRef(null);
-  const Speech = window.SpeechRecognition || window.webkitSpeechRecognition;
-  const [provider, setProvider] = useState(Speech ? "browser" : "eleven");
-
-  function close(job, message = "") {
-    if (!job || current.current !== job) return;
-    current.current = null;
-    clearTimeout(job.timer);
-    job.controller.abort();
-    job.stop?.();
-    job.stream?.getTracks().forEach(track => track.stop());
-    setState(""); setNotice(message); onBusy(false);
-  }
+  const [active, setActive] = useState(false);
+  const [message, setMessage] = useState("");
+  const brands = navigator.userAgentData?.brands;
+  const chrome = brands?.length
+    ? brands.some(b => b.brand === "Google Chrome")
+    : /Chrome\//.test(navigator.userAgent) && !/Edg|OPR|SamsungBrowser/.test(navigator.userAgent);
+  const Speech = chrome && (window.SpeechRecognition || window.webkitSpeechRecognition);
 
   useEffect(() => () => {
     const job = current.current;
     current.current = null;
     if (job) {
-      clearTimeout(job.timer);
-      job.controller.abort();
-      job.stop?.();
-      job.stream?.getTracks().forEach(track => track.stop());
+      clearTimeout(job.timeout);
+      job.rec.abort();
     }
   }, []);
 
-  function accept(job, value) {
-    if (current.current !== job) return;
-    const text = value?.trim();
-    if (!text) return close(job, "No speech detected. Try again.");
-    if (text.length > 350) return close(job, "Please record a shorter question (350 characters maximum).");
-    onText(text);
-    close(job, "Review your question before submitting.");
-  }
-
-  async function start() {
-    if (current.current || disabled) return;
-    const job = { controller: new AbortController() };
+  function toggle() {
+    if (current.current) {
+      current.current.rec.stop();
+      return;
+    }
+    if (!Speech || disabled) return;
+    const job = { rec: new Speech() };
     current.current = job;
-    onBusy(true); setState("Starting…"); setNotice("");
-    job.timer = setTimeout(() => close(job, "Microphone timed out."), 30000);
-    try {
-      if (provider === "browser") {
-        const rec = new Speech();
-        rec.lang = "en-US";
-        rec.onresult = e => accept(job, e.results[0][0].transcript);
-        rec.onerror = e => close(job, "Dictation failed (" + e.error + "). Check permissions or try ElevenLabs.");
-        rec.onend = () => close(job, "No speech detected.");
-        job.stop = () => rec.abort();
-        rec.start();
-        setState("Listening…");
-        return;
-      }
-      const status = await fetch(api + "/v1/voice/status", { signal: job.controller.signal });
-      if (!status.ok || !(await status.json()).configured) throw Error("Configure ElevenLabs on the backend first.");
+    const rec = job.rec;
+    rec.lang = "en-US";
+    rec.continuous = false;
+    rec.interimResults = false;
+
+    function finish(message, text) {
       if (current.current !== job) return;
-      if (!window.MediaRecorder || !navigator.mediaDevices) throw Error("Use HTTPS or localhost in a supported browser.");
-      const mimeType = ["audio/webm","audio/mp4","audio/ogg"].find(t => MediaRecorder.isTypeSupported(t));
-      if (!mimeType) throw Error("Audio recording format unsupported.");
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-      if (current.current !== job) return stream.getTracks().forEach(t => t.stop());
-      job.stream = stream;
-      const rec = new MediaRecorder(stream, { mimeType, audioBitsPerSecond: 64000 });
-      const chunks = [];
-      rec.ondataavailable = e => chunks.push(e.data);
-      rec.onerror = () => close(job, "Recording failed.");
-      job.stop = () => { if (rec.state !== "inactive") rec.stop(); };
-      rec.onstop = async () => {
-        stream.getTracks().forEach(t => t.stop());
-        if (current.current !== job) return;
-        clearTimeout(job.timer);
-        const blob = new Blob(chunks, { type: mimeType });
-        if (!blob.size || blob.size > 2097152) return close(job, "Try a shorter recording.");
-        setState("Transcribing…");
-        job.timer = setTimeout(() => close(job, "Transcription timed out."), 55000);
-        try {
-          const res = await fetch(api + "/v1/voice/transcribe", {
-            method: "POST", body: blob, signal: job.controller.signal
-          });
-          const data = await res.json();
-          if (!res.ok) throw Error(data.detail || "Transcription failed.");
-          accept(job, data.text);
-        } catch (err) { close(job, err.message); }
+      current.current = null;
+      clearTimeout(job.timeout);
+      if (text) onText(text);
+      onBusy(false);
+      setActive(false);
+      setMessage(message);
+    }
+
+    rec.onstart = () => {
+      if (current.current === job) setMessage("Listening… Tap the microphone again to finish.");
+    };
+    rec.onresult = e => {
+      const text = e.results[0][0].transcript.trim();
+      if (!text) return finish("No speech detected. Try again.");
+      if (text.length > 350) return finish("Use a shorter question (350 characters maximum).");
+      finish("Review your question before submitting.", text);
+    };
+    rec.onerror = e => {
+      const messages = {
+        "not-allowed": "Allow microphone access in Chrome site settings, then try again.",
+        "audio-capture": "Check your microphone connection.",
+        "no-speech": "No speech detected. Try again.",
+        network: "Speech service unavailable. Check your connection or type your question."
       };
-      rec.start();
-      setState("Recording");
-      clearTimeout(job.timer);
-      job.timer = setTimeout(() => close(job, "30 seconds reached. Try a shorter question."), 30000);
-    } catch (err) { close(job, err.message); }
+      finish(messages[e.error] || "Dictation stopped. Try again or type your question.");
+    };
+    rec.onend = () => finish("Dictation stopped. Your question is unchanged.");
+    onBusy(true);
+    setActive(true);
+    setMessage("Starting microphone…");
+    job.timeout = setTimeout(() => {
+      finish("Dictation timed out. Please try again.");
+      rec.abort();
+    }, 45000);
+    try { rec.start(); }
+    catch { finish("Could not start the microphone. Try again."); }
   }
 
-  return <div className="pl-tools">
-    <select aria-label="Voice provider" value={provider} disabled={disabled || !!state}
-      onChange={e => { setProvider(e.target.value); setNotice(""); }}>
-      {Speech && <option value="browser">Browser dictation</option>}
-      <option value="eleven">ElevenLabs</option>
-    </select>
-    {!state && <button type="button" disabled={disabled} onClick={start}>🎙 Speak question</button>}
-    {state === "Recording" && <button type="button" onClick={() => current.current?.stop?.()}>Stop &amp; transcribe</button>}
-    {state && <button type="button" onClick={() => close(current.current, "Cancelled.")}>Cancel</button>}
-    <small role="status">{state || notice || (provider === "eleven"
-      ? "Up to 30 seconds. Stop & transcribe sends audio to ElevenLabs."
-      : "Your browser may process speech online. Dictation replaces the question.")}</small>
-  </div>;
+  const label = active ? "Finish dictation" : "Dictate a question in Google Chrome";
+  return <>
+    <button className="proofline-mic" type="button" disabled={disabled || !Speech}
+      aria-label={label} aria-pressed={active} title={label} onClick={toggle}>
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+        strokeWidth="1.9" strokeLinecap="round" aria-hidden="true">
+        <rect x="8.5" y="2" width="7" height="12.5" rx="3.5" fill="currentColor" fillOpacity=".18"/>
+        <path d="M5 10.5v.5a7 7 0 0 0 14 0v-.5M12 18v4m-3 0h6"/>
+      </svg>
+    </button>
+    <small role="status" className="mic-notice">{!Speech
+      ? "Open in Google Chrome for dictation, or type your question."
+      : message || "Dictation replaces the question. Chrome may process speech online."}</small>
+  </>;
 }

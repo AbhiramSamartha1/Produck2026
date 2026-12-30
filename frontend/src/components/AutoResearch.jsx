@@ -106,6 +106,7 @@ function AutoResearch() {
 
           <div className="research-input-row">
 
+            <div className="question-entry">
             <input
               id="research-question"
               type="text"
@@ -117,6 +118,8 @@ function AutoResearch() {
               disabled={loading || speaking}
               required
             />
+            <VoiceInput disabled={loading} onText={setQuestion} onBusy={setSpeaking} />
+            </div>
 
             <button
               type="submit"
@@ -157,7 +160,6 @@ function AutoResearch() {
             </p>
           )}
 
-          <VoiceInput api={API_URL} disabled={loading} onText={setQuestion} onBusy={setSpeaking} />
         </form>
         <History store={store} restore={restore} disabled={loading || speaking} />
 

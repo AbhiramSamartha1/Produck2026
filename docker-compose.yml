@@ -48,7 +48,6 @@ services:
     environment:
       DATABASE_URL: *local-url
       EVIDENCE_API_KEY: ${EVIDENCE_API_KEY:-}
-      ELEVENLABS_API_KEY: ${ELEVENLABS_API_KEY:-}
       PROOFLINE_CONNECTOR_TOKEN: ${PROOFLINE_CONNECTOR_TOKEN:-}
       CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:5173,http://127.0.0.1:5173}
     depends_on:

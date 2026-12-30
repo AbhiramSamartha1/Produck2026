@@ -110,11 +110,9 @@ if os.environ.get("RATE_LIMIT_ENABLED", "false").lower() == "true":
         window_seconds=int(os.environ.get("RATE_LIMIT_WINDOW_SECONDS", "60")),
     )
 from .ai_routes import router as ai_router
-from .voice_input import router as voice_router
 
 app.include_router(search_router)
 app.include_router(ai_router)
-app.include_router(voice_router)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=os.environ.get("CORS_ORIGINS", "http://localhost:5173").split(","),
