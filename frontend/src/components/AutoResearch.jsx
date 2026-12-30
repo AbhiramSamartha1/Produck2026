@@ -3,11 +3,24 @@ import SearchResultCard from "./SearchResultCard";
 import CitationViewer from "./CitationViewer";
 import AIAnswer from "./AIAnswer";
 import "./AutoResearch.css";
+import VoiceInput from "./VoiceInput";
+import { History, Report, useHistoryStore } from "./ResearchTools";
 
 const API_URL =
   import.meta.env.VITE_API_URL || "http://127.0.0.1:8000";
 
 function AutoResearch() {
+  const store = useHistoryStore();
+  const [speaking, setSpeaking] = useState(false);
+  const [snapshot, setSnapshot] = useState(false);
+  function restore(row) {
+    setError("");
+    setQuestion(row.question);
+    setResearch(row);
+    setSnapshot(true);
+    setAllowWeb(false);
+    setAutoExtract(false);
+  }
   const [question, setQuestion] = useState("");
   const [research, setResearch] = useState(null);
   const [loading, setLoading] = useState(false);
@@ -18,7 +31,7 @@ function AutoResearch() {
   const handleResearch = async (event) => {
     event.preventDefault();
 
-    if (question.trim().length < 3 || loading) return;
+    if (question.trim().length < 3 || loading || speaking) return;
 
     setLoading(true);
     setError("");
@@ -50,7 +63,8 @@ function AutoResearch() {
         );
       }
 
-      setResearch(data);
+      setSnapshot(false);
+      setResearch(store.record(data));
 
     } catch (err) {
       setError(err.message);
@@ -100,13 +114,13 @@ function AutoResearch() {
               onChange={(e) => setQuestion(e.target.value)}
               minLength={3}
               maxLength={350}
-              disabled={loading}
+              disabled={loading || speaking}
               required
             />
 
             <button
               type="submit"
-              disabled={loading || question.trim().length < 3}
+              disabled={loading || speaking || question.trim().length < 3}
             >
               {loading ? "Researching..." : "Ask Proofline ↗"}
             </button>
@@ -143,7 +157,9 @@ function AutoResearch() {
             </p>
           )}
 
+          <VoiceInput api={API_URL} disabled={loading} onText={setQuestion} onBusy={setSpeaking} />
         </form>
+        <History store={store} restore={restore} disabled={loading || speaking} />
 
         {loading && (
           <div className="research-loading" role="status">
@@ -167,7 +183,9 @@ function AutoResearch() {
 
             <h2>{research.question}</h2>
 
-            <AIAnswer answer={research.ai_answer} />
+            {snapshot && <p className="research-warning">Saved snapshot. Web search is off. Run a new search for fresh results.</p>}
+            <Report data={research} />
+            <AIAnswer key={research.reportTime} answer={research.ai_answer} />
 
             <div className="research-statistics">
 
@@ -246,7 +264,7 @@ function AutoResearch() {
             {research.local_report.evidence.map((item) => (
               <article
                 className="research-passage"
-                key={item.citation_id}
+                key={research.reportTime + item.citation_id}
               >
 
                 <h3>{item.title}</h3>
@@ -275,7 +293,7 @@ function AutoResearch() {
               </div>
             )}
 
-            {research.web_results.length > 0 && (
+            {!snapshot && research.web_results.length > 0 && (
               <>
                 <div className="research-web-heading">
                   <h2>Discovered web sources</h2>

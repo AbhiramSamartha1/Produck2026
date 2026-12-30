@@ -1,0 +1,111 @@
+import React, { useState } from "react";
+import { createPortal } from "react-dom";
+import "./ResearchTools.css";
+
+const KEY = "proofline.history.v1";
+function readHistory() {
+  const data = JSON.parse(localStorage.getItem(KEY) || "[]");
+  if (!Array.isArray(data)) throw Error();
+  return data.filter(r => r?.question && r.local_report && Array.isArray(r.web_results));
+}
+
+export function useHistoryStore() {
+  const [entries, setEntries] = useState(() => {
+    try { return readHistory(); } catch { return []; }
+  });
+  const [notice, setNotice] = useState("");
+  const [enabled, setEnabled] = useState(() => {
+    try { return localStorage.getItem(KEY + ".off") !== "yes"; } catch { return false; }
+  });
+  function toggle(value) {
+    setEnabled(value);
+    try { localStorage.setItem(KEY + ".off", value ? "no" : "yes"); }
+    catch { setNotice("Could not save your preference."); }
+  }
+  function save(rows) {
+    try {
+      localStorage.setItem(KEY, JSON.stringify(rows));
+      setEntries(rows);
+      setNotice("");
+    } catch { setNotice("History could not be saved. Free browser storage or delete old reports."); }
+  }
+  function record(data) {
+    const row = {...data, reportTime: new Date().toISOString()};
+    if (enabled) {
+      try { save([row, ...readHistory()].slice(0, 15)); }
+      catch { setNotice("Browser history is unavailable."); }
+    }
+    return row;
+  }
+  return { entries, notice, enabled, toggle, save, record };
+}
+
+export function History({ store, restore, disabled }) {
+  const [filter, setFilter] = useState("");
+  const rows = store.entries.filter(row => row.question.toLowerCase().includes(filter.trim().toLowerCase()));
+  return <section className="pl-history">
+    <label><input type="checkbox" disabled={disabled} checked={store.enabled}
+      onChange={e => store.toggle(e.target.checked)} /> Keep the last 15 reports in this browser</label>
+    {store.notice && <p role="alert">{store.notice}</p>}
+    <details>
+      <summary>Research history ({store.entries.length})</summary>
+      <p>Opening a snapshot uses no web searches. Removing it leaves PostgreSQL sources unchanged.</p>
+      <div className="pl-tools">
+        <input type="search" aria-label="Search history" placeholder="Find a question" value={filter}
+          onChange={e => setFilter(e.target.value)} />
+        <button disabled={disabled || !store.entries.length} onClick={() => {
+          if (confirm("Clear all report snapshots from this browser?")) store.save([]);
+        }}>Clear history</button>
+      </div>
+      {!rows.length && <p>No matching reports.</p>}
+      {rows.map(row => <div className="pl-row" key={row.reportTime}>
+        <button disabled={disabled} onClick={() => restore(row)}>
+          {row.question}<small>{new Date(row.reportTime).toLocaleString()}</small>
+        </button>
+        <button disabled={disabled} onClick={() => {
+          if (confirm("Remove this report from browser history?"))
+            store.save(store.entries.filter(r => r.reportTime !== row.reportTime));
+        }}>Remove</button>
+      </div>)}
+    </details>
+  </section>;
+}
+
+export function Report({ data }) {
+  const report = data.local_report;
+  const ai = data.ai_answer;
+  const warnings = [...new Set([...(report.warnings || []), ...(data.warnings || []),
+    data.web_error, ...(data.extraction_errors || []).map(e => e.error)].filter(Boolean))];
+  return <>
+    <div className="pl-tools">
+      <button onClick={() => window.print()}>Print / Save as PDF</button>
+      <small>Report from {new Date(data.reportTime).toLocaleString()}</small>
+    </div>
+    {createPortal(<article className="pl-print">
+      <header>PROOFLINE · RESEARCH REPORT</header>
+      <h1>{data.question}</h1>
+      <p>Researched {new Date(data.reportTime).toLocaleString()} · Exported {new Date().toLocaleDateString()}</p>
+      <h2>Evidence summary</h2>
+      <p>{report.summary}</p>
+      {ai?.status === "ready" ? <>
+        <h2>AI interpretation · {ai.model}</h2>
+        {ai.claims.map((c,i) => <section key={i}>
+          <p>{c.text} [{c.citation_id}]</p>
+          <blockquote>{c.quote}</blockquote>
+        </section>)}
+        <p>Quotation matching does not establish the accuracy of the interpretation.</p>
+      </> : <p>{ai?.message || "No generated answer available."}</p>}
+      <h2>Saved evidence ({report.evidence.length})</h2>
+      {report.evidence.map(e => <section key={e.citation_id}>
+        <h3>{e.title} · {e.citation_id}</h3>
+        <p>{e.url}</p>
+        <p>Published {e.published_at || "date unknown"} · {e.freshness} · {e.match_role}</p>
+        <blockquote>{e.passage}</blockquote>
+        {e.warnings?.map((w,i) => <p key={i}>{w}</p>)}
+      </section>)}
+      {warnings.length > 0 && <><h2>Limitations</h2>{warnings.map(w => <p key={w}>{w}</p>)}</>}
+      {data.web_results.length > 0 && <><h2>Discovery links · not evidence on their own</h2>
+        {data.web_results.map((r,i) => <p key={i}>{r.title} — {r.url}</p>)}</>}
+    </article>, document.body)}
+  </>;
+}
