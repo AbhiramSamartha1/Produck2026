@@ -3,6 +3,7 @@ import SearchResultCard from "./SearchResultCard";
 import CitationViewer from "./CitationViewer";
 import AIAnswer from "./AIAnswer";
 import "./AutoResearch.css";
+import { useLocation, useNavigate } from "react-router-dom";
 import VoiceInput from "./VoiceInput";
 import { History, Report, useHistoryStore } from "./ResearchTools";
 
@@ -11,6 +12,15 @@ const API_URL =
 
 function AutoResearch() {
   const store = useHistoryStore();
+  const location = useLocation();
+  const navigate = useNavigate();
+  React.useEffect(() => {
+    const time = location.state?.reportTime;
+    if (!time) return;
+    const row = store.entries.find(entry => entry.reportTime === time);
+    if (row) restore(row);
+    navigate("/", { replace: true, state: null });
+  }, [location.state, navigate, store.entries]);
   const [speaking, setSpeaking] = useState(false);
   const [snapshot, setSnapshot] = useState(false);
   function restore(row) {
@@ -18,6 +28,7 @@ function AutoResearch() {
     setQuestion(row.question);
     setResearch(row);
     setSnapshot(true);
+    requestAnimationFrame(() => document.querySelector(".research-output")?.scrollIntoView({ block: "start" }));
     setAllowWeb(false);
     setAutoExtract(false);
   }

@@ -1,7 +1,10 @@
 import { NavLink } from "react-router-dom";
 import "./Navbar.css";
+import { AwayHistory } from "./ResearchTools";
+import { useLocation } from "react-router-dom";
 
 function Navbar() {
+  const { pathname } = useLocation();
   const links = [
     { path: "/", label: "Ask Evidence" },
     { path: "/search", label: "Web Search" },
@@ -34,6 +37,7 @@ function Navbar() {
           ))}
         </div>
 
+        <div id="history-slot">{pathname !== "/" && <AwayHistory />}</div>
       </div>
 
     </nav>

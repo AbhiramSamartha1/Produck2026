@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { createPortal } from "react-dom";
 import "./ResearchTools.css";
+import { useNavigate } from "react-router-dom";
 
 const KEY = "proofline.history.v1";
 function readHistory() {
@@ -40,18 +41,46 @@ export function useHistoryStore() {
   return { entries, notice, enabled, toggle, save, record };
 }
 
+export function AwayHistory() {
+  const store = useHistoryStore();
+  const navigate = useNavigate();
+  return <History store={store} disabled={false}
+    restore={row => navigate("/", { state: { reportTime: row.reportTime } })} />;
+}
+
 export function History({ store, restore, disabled }) {
+  const dialog = React.useRef(null);
+  const filterInput = React.useRef(null);
+  const [slot, setSlot] = useState(null);
+  React.useEffect(() => { setSlot(document.getElementById("history-slot")); }, []);
   const [filter, setFilter] = useState("");
   const rows = store.entries.filter(row => row.question.toLowerCase().includes(filter.trim().toLowerCase()));
-  return <section className="pl-history">
+  if (!slot) return null;
+  return createPortal(<>
+    <button type="button" className="pl-history-button" aria-haspopup="dialog"
+      aria-label="Research history" title="Research history"
+      onClick={() => { dialog.current.showModal(); filterInput.current.focus(); }}>
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+        strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <path d="M3 5v5h5M3.3 10a9 9 0 1 1 2.1 8.1M12 7v5l3.5 2"/>
+      </svg>
+      <span>Research history</span>
+    </button>
+    <dialog ref={dialog} aria-labelledby="pl-history-title" className="pl-history"
+      onClose={() => setFilter("")} onClick={e => {
+        if (e.target === e.currentTarget) dialog.current.close();
+      }}>
+      <div className="pl-history-inner">
+      <div className="pl-history-heading">
+        <h2 id="pl-history-title">Research history ({store.entries.length})</h2>
+        <button type="button" aria-label="Close research history" onClick={() => dialog.current.close()}>×</button>
+      </div>
     <label><input type="checkbox" disabled={disabled} checked={store.enabled}
       onChange={e => store.toggle(e.target.checked)} /> Keep the last 15 reports in this browser</label>
     {store.notice && <p role="alert">{store.notice}</p>}
-    <details>
-      <summary>Research history ({store.entries.length})</summary>
       <p>Opening a snapshot uses no web searches. Removing it leaves PostgreSQL sources unchanged.</p>
       <div className="pl-tools">
-        <input type="search" aria-label="Search history" placeholder="Find a question" value={filter}
+        <input ref={filterInput} type="search" aria-label="Search history" placeholder="Find a question" value={filter}
           onChange={e => setFilter(e.target.value)} />
         <button disabled={disabled || !store.entries.length} onClick={() => {
           if (confirm("Clear all report snapshots from this browser?")) store.save([]);
@@ -59,7 +88,7 @@ export function History({ store, restore, disabled }) {
       </div>
       {!rows.length && <p>No matching reports.</p>}
       {rows.map(row => <div className="pl-row" key={row.reportTime}>
-        <button disabled={disabled} onClick={() => restore(row)}>
+        <button disabled={disabled} onClick={() => { dialog.current.close(); restore(row); }}>
           {row.question}<small>{new Date(row.reportTime).toLocaleString()}</small>
         </button>
         <button disabled={disabled} onClick={() => {
@@ -67,8 +96,9 @@ export function History({ store, restore, disabled }) {
             store.save(store.entries.filter(r => r.reportTime !== row.reportTime));
         }}>Remove</button>
       </div>)}
-    </details>
-  </section>;
+      </div>
+    </dialog>
+  </>, slot);
 }
 
 export function Report({ data }) {
