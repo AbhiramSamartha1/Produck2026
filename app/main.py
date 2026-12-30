@@ -87,7 +87,13 @@ class RequestBodyTooLarge(Exception):
     pass
 
 
-API_KEY = os.environ.get("EVIDENCE_API_KEY")
+APP_ENV = os.environ.get("APP_ENV", "development").strip().lower()
+API_KEY = os.environ.get("EVIDENCE_API_KEY", "").strip()
+
+if APP_ENV == "production" and not API_KEY:
+    raise RuntimeError(
+        "EVIDENCE_API_KEY must be configured when APP_ENV=production."
+    )
 app = FastAPI(
     title="Proofline Evidence API",
     description="Retrieve relevant source passages with citations and freshness metadata.",
