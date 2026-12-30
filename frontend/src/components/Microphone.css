@@ -14,3 +14,15 @@
 .research-input-row .proofline-mic:disabled { cursor: not-allowed; }
 .mic-notice { display: block; margin-top: 7px; font-size: 12px; color: #555a70; }
 @media (max-width:650px) { .research-input-row { align-items: stretch; } }
+
+.dictation-controls {
+  display: flex; gap: 6px; position: absolute; right: 9px; top: 8px;
+}
+.research-input-row .dictation-controls .proofline-mic { position: static; }
+.research-input-row .question-entry:has(.dictation-use) input { padding-right: 112px; }
+.research-input-row .dictation-controls .dictation-pause {
+  background: #edeaff; color: #503eae; box-shadow: none;
+}
+.research-input-row .dictation-controls .dictation-pause:hover { background: #ddd7ff; }
+.research-input-row .dictation-controls button:disabled { opacity: .58; transform: none; }
+.mic-notice { overflow-wrap: anywhere; }
