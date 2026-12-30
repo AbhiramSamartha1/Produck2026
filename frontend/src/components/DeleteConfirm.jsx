@@ -1,4 +1,4 @@
-import React, { useId, useLayoutEffect, useRef, useState } from "react";
+import React, { useId, useLayoutEffect, useRef } from "react";
 import { createPortal } from "react-dom";
 import "./DeleteConfirm.css";
 
@@ -9,30 +9,22 @@ function Trash() {
   </svg>;
 }
 
+
 export function HistoryActions({ question, disabled, onDelete }) {
-  const [open, setOpen] = useState(false);
-  const trigger = useRef(null);
-  const id = useId();
-  return <div className="pl-actions" onBlur={e => {
-    if (!e.currentTarget.contains(e.relatedTarget)) setOpen(false);
-  }} onKeyDown={e => {
-    if (open && e.key === "Escape") {
-      e.preventDefault();
-      setOpen(false);
-      trigger.current.focus();
-    }
-  }}>
-    <button type="button" ref={trigger} className="pl-more" disabled={disabled}
-      aria-label={"Options for " + question} aria-expanded={open} aria-controls={id}
-      onClick={() => setOpen(!open)}>•••</button>
-    <div id={id} hidden={!open}>
-      <button type="button" className="pl-delete-action" disabled={disabled} onClick={() => {
-        setOpen(false);
-        trigger.current.focus();
-        onDelete();
-      }}><Trash /> Delete</button>
+  return (
+    <div className="pl-actions">
+      <button
+        type="button"
+        className="history-trash-button"
+        disabled={disabled}
+        onClick={onDelete}
+        aria-label={"Delete " + question}
+        title="Delete research"
+      >
+        <Trash />
+      </button>
     </div>
-  </div>;
+  );
 }
 
 export default function DeleteConfirm({ title, item, description, action = "Delete", onCancel, onConfirm }) {

@@ -30,3 +30,41 @@ dialog.pl-confirm {
 .pl-confirm-footer .pl-danger { color: white; background: #c02835; border-color: #c02835; }
 .pl-confirm-footer .pl-danger:hover { background: #a11e29; }
 .pl-confirm button:focus-visible, .pl-actions button:focus-visible { outline: 3px solid #7367d8; outline-offset: 3px; }
+
+.pl-history .pl-row .pl-actions .history-trash-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 46px;
+  height: 46px;
+  padding: 0;
+  background: #fff1f2;
+  color: #dc2626;
+  border: 1px solid #fecdd3;
+  border-radius: 12px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.history-trash-button svg {
+  width: 21px;
+  height: 21px;
+  stroke-width: 1.8;
+}
+
+.pl-history .pl-row .pl-actions .history-trash-button:hover {
+  background: #dc2626;
+  color: white;
+  border-color: #dc2626;
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(220,38,38,0.22);
+}
+
+.pl-history .pl-row .pl-actions .history-trash-button:active {
+  transform: scale(0.94);
+}
+
+.history-trash-button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
