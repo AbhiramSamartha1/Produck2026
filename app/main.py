@@ -22,6 +22,7 @@ from .ranking import normalize
 from .passages import INSTRUCTION, index_source
 from .discovery import InspectRequest, extract, router as search_router
 from .transport import router as connector_router
+from .rate_limit import RateLimitMiddleware
 
 MAX_REQUEST_BYTES = 2 * 1024 * 1024
 
@@ -101,6 +102,13 @@ app = FastAPI(
 )
 app.include_router(connector_router)
 app.add_middleware(RequestSizeLimit)
+
+if os.environ.get("RATE_LIMIT_ENABLED", "false").lower() == "true":
+    app.add_middleware(
+        RateLimitMiddleware,
+        limit=int(os.environ.get("RATE_LIMIT_REQUESTS", "60")),
+        window_seconds=int(os.environ.get("RATE_LIMIT_WINDOW_SECONDS", "60")),
+    )
 app.include_router(search_router)
 app.add_middleware(
     CORSMiddleware,
