@@ -1,26 +1,43 @@
 import React, { useState } from "react";
 import SearchResultCard from "./SearchResultCard";
+import SearchFilters from "./SearchFilters";
 import "./SearchBar.css";
 
-const API_URL = import.meta.env.VITE_API_URL || "http://127.0.0.1:8000";
+const API_URL =
+  import.meta.env.VITE_API_URL || "http://127.0.0.1:8000";
 
 function SearchBar() {
   const [query, setQuery] = useState("");
   const [role, setRole] = useState("general");
+  const [freshness, setFreshness] = useState("any");
+  const [limit, setLimit] = useState(5);
+
   const [results, setResults] = useState([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
-  const [searched, setSearched] = useState(false);
+  const [lastSearch, setLastSearch] = useState(null);
 
   const handleSearch = async (event) => {
     event.preventDefault();
 
-    if (!query.trim() || loading) return;
+    if (loading) return;
+
+    if (query.trim().length < 3) {
+      setError("Please enter at least 3 characters.");
+      return;
+    }
+
+    const requestBody = {
+      query: query.trim(),
+      role,
+      freshness,
+      limit
+    };
 
     setLoading(true);
     setError("");
     setResults([]);
-    setSearched(false);
+    setLastSearch(null);
 
     try {
       const response = await fetch(`${API_URL}/v1/find`, {
@@ -28,12 +45,7 @@ function SearchBar() {
         headers: {
           "Content-Type": "application/json"
         },
-        body: JSON.stringify({
-          query: query.trim(),
-          role,
-          freshness: "any",
-          limit: 5
-        })
+        body: JSON.stringify(requestBody)
       });
 
       const data = await response.json();
@@ -46,11 +58,15 @@ function SearchBar() {
         );
       }
 
-      setResults(data.results || []);
-      setSearched(true);
+      if (!Array.isArray(data.results)) {
+        throw new Error("Unexpected search response.");
+      }
+
+      setResults(data.results);
+      setLastSearch(requestBody);
 
     } catch (err) {
-      setError(err.message);
+      setError(err.message || "Unable to connect to backend.");
     } finally {
       setLoading(false);
     }
@@ -58,34 +74,24 @@ function SearchBar() {
 
   return (
     <main className="search-page">
+
       <div className="search-container">
 
-        <div style={{
-          display: "flex",
-          justifyContent: "flex-end",
-          marginBottom: "24px"
-        }}>
-          <a
-            href="/saved-sources.html"
-            style={{
-              color: "#2563eb",
-              textDecoration: "none",
-              fontWeight: 600,
-              background: "#eff6ff",
-              padding: "12px 20px",
-              borderRadius: "10px"
-            }}
-          >
+        <nav className="search-navigation">
+          <a href="/saved-sources.html">
             Saved Sources →
           </a>
-        </div>
+        </nav>
 
         <header className="search-header">
           <h1>Proofline</h1>
           <p>Search the web. Discover evidence.</p>
         </header>
 
-        <form className="search-form" onSubmit={handleSearch}>
+        <form
+          className="search-form"
+          onSubmit={handleSearch}
+        >
 
           <input
             type="search"
@@ -93,28 +99,30 @@ function SearchBar() {
             aria-label="Search query"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
+            minLength={3}
+            maxLength={350}
+            disabled={loading}
             required
           />
 
-          <select
-            aria-label="Research role"
-            value={role}
-            onChange={(e) => setRole(e.target.value)}
-          >
-            <option value="general">General</option>
-            <option value="engineering">Engineering</option>
-            <option value="security">Security</option>
-            <option value="sales">Sales</option>
-          </select>
-
           <button
             type="submit"
-            disabled={loading || !query.trim()}
+            disabled={loading || query.trim().length < 3}
           >
             {loading ? "Searching..." : "Search"}
           </button>
 
         </form>
+
+        <SearchFilters
+          role={role}
+          setRole={setRole}
+          freshness={freshness}
+          setFreshness={setFreshness}
+          limit={limit}
+          setLimit={setLimit}
+          loading={loading}
+        />
 
         {loading && (
           <div className="search-loading" role="status">
@@ -129,10 +137,33 @@ function SearchBar() {
           </div>
         )}
 
-        {searched && (
+        {lastSearch && (
           <section className="search-results">
 
-            <h2>{results.length} results found</h2>
+            <div className="search-result-summary">
+
+              <h2>
+                {results.length} results for
+                {" "}"{lastSearch.query}"
+              </h2>
+
+              <span>
+                {lastSearch.role} ·
+                {" "}{lastSearch.freshness === "any"
+                  ? "Any time"
+                  : `Past ${lastSearch.freshness}`}
+              </span>
+
+            </div>
+
+            {results.length === 0 && (
+              <div className="search-empty">
+                <h3>No results found</h3>
+                <p>
+                  Try a broader search or change your filters.
+                </p>
+              </div>
+            )}
 
             {results.map((result, index) => (
               <SearchResultCard
@@ -146,6 +177,7 @@ function SearchBar() {
         )}
 
       </div>
+
     </main>
   );
 }
