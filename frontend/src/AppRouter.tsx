@@ -7,6 +7,7 @@ import {
 } from "react-router-dom";
 
 import App from "./App";
+import AutoResearch from "./components/AutoResearch";
 import Navbar from "./components/Navbar";
 import SearchBar from "./components/SearchBar";
 import SavedSources from "./components/SavedSources";
@@ -32,7 +33,9 @@ function AppRouter() {
 
       <Routes>
 
-        <Route path="/" element={<App />} />
+        <Route path="/" element={<AutoResearch />} />
+
+        <Route path="/evidence" element={<App />} />
 
         <Route
           path="/search"

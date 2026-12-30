@@ -424,3 +424,15 @@ def open_passage(body: OpenRequest):
     if row.pop("original") != row["passage"] or INSTRUCTION.search(row["passage"]):
         raise HTTPException(409, "This quote cannot be verified against the saved text.")
     return {**row, "matches_saved_text": True, "freshness": freshness(row["published_at"])}
+
+
+from .auto_research import ResearchRequest, perform_research
+
+
+@app.post("/v1/research", tags=["Automatic Research"])
+async def automatic_research(body: ResearchRequest):
+    return await perform_research(
+        body,
+        answer,
+        AnswerRequest
+    )
