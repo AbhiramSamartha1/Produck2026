@@ -84,8 +84,17 @@ export function History({ store, restore, disabled }) {
       <div className="pl-tools">
         <input ref={filterInput} type="search" aria-label="Search history" placeholder="Find a question" value={filter}
           onChange={e => setFilter(e.target.value)} />
-        <button disabled={disabled || !store.entries.length}
-          onClick={() => setPending({ all: true })}>Clear history</button>
+        <button type="button" className="pl-clear-all"
+          title="Clear all research history" aria-label="Clear all research history"
+          disabled={disabled || !store.entries.length}
+          onClick={() => setPending({ all: true })}>
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none"
+            stroke="currentColor" strokeWidth="1.9" strokeLinecap="round"
+            strokeLinejoin="round" aria-hidden="true">
+            <path d="M3 4v6h6M3.4 9.7A9 9 0 0 1 21 11M3.4 14A9 9 0 0 0 12 21M12 7v5l2 1"/>
+            <path d="m16 16 5 5m0-5-5 5" strokeWidth="2.3"/>
+          </svg>
+        </button>
       </div>
       {!rows.length && <p>No matching reports.</p>}
       {rows.map(row => <div className="pl-row" key={row.reportTime}>
