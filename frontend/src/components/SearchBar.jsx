@@ -1,3 +1,4 @@
+import AppIcon from "./AppIcon";
 import { useNovaGuide } from "./Nova";
 import React, { useState } from "react";
 import SearchResultCard from "./SearchResultCard";
@@ -83,8 +84,8 @@ function SearchBar() {
         
 
         <header className="search-header">
-          <h1>Proofline</h1>
-          <p>Search the web. Discover evidence.</p>
+          <h1>Explore the <span>web.</span></h1>
+          <p>Find sources, narrow your research, and inspect the passages that matter.</p>
         </header>
 
         <form
@@ -108,7 +109,7 @@ function SearchBar() {
             type="submit"
             disabled={loading || query.trim().length < 3}
           >
-            {loading ? "Searching..." : "Search"}
+            <AppIcon name={loading ? "loading" : "search"} className={loading ? "pl-spin" : ""} /> {loading ? "Searching..." : "Search"}
           </button>
 
         </form>
@@ -125,14 +126,14 @@ function SearchBar() {
 
         {loading && (
           <div className="search-loading" role="status">
-            <div className="search-spinner"></div>
+            <AppIcon name="loading" size={25} className="pl-spin" />
             Searching the web...
           </div>
         )}
 
         {error && (
           <div className="search-error" role="alert">
-            {error}
+            <AppIcon name="alert" /> {error}
           </div>
         )}
 
@@ -161,7 +162,7 @@ function SearchBar() {
 
             {results.length === 0 && (
               <div className="search-empty">
-                <h3>No results found</h3>
+                <AppIcon name="search" size={28} /><h3>No results found</h3>
                 <p>
                   {lastSearch.freshness === "any" ? "Try a broader search or change your filters."
                     : "No dated matches in this window. Widen the date range or choose Any time."}

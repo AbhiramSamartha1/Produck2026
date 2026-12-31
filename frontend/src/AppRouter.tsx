@@ -1,10 +1,13 @@
 import Nova from "./components/Nova";
+import AppIcon from "./components/AppIcon";
+import { MotionConfig, motion, useReducedMotion } from "motion/react";
 import {
   BrowserRouter,
   Routes,
   Route,
   Navigate,
-  Link
+  Link,
+  useLocation
 } from "react-router-dom";
 
 import App from "./App";
@@ -19,19 +22,23 @@ function NotFound() {
       <h1>404</h1>
       <p>The page you requested does not exist.</p>
       <Link to="/" className="route-home-link">
-        Return Home
+        <AppIcon name="home" /> Return home
       </Link>
     </main>
   );
 }
 
-function AppRouter() {
+function AnimatedRoutes() {
+  const { pathname } = useLocation();
+  const reduceMotion = useReducedMotion();
   return (
-    <BrowserRouter>
-
-      <Navbar />
-      <Nova />
-
+    <motion.div
+      className="pl-route"
+      key={pathname}
+      initial={reduceMotion ? false : { opacity: 0, y: 8 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: reduceMotion ? 0 : 0.35, ease: [0.16, 1, 0.3, 1] }}
+    >
       <Routes>
 
         <Route path="/" element={<AutoResearch />} />
@@ -71,7 +78,18 @@ function AppRouter() {
         <Route path="*" element={<NotFound />} />
 
       </Routes>
+    </motion.div>
+  );
+}
 
+function AppRouter() {
+  return (
+    <BrowserRouter>
+      <MotionConfig reducedMotion="user">
+        <Navbar />
+        <Nova />
+        <AnimatedRoutes />
+      </MotionConfig>
     </BrowserRouter>
   );
 }

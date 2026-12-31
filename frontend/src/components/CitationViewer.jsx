@@ -1,3 +1,4 @@
+import AppIcon from "./AppIcon";
 import { useNovaGuide } from "./Nova";
 import React, { useState } from "react";
 import "./CitationViewer.css";
@@ -70,7 +71,7 @@ function CitationViewer({ url, citationId }) {
 
   const formatDate = (date) => {
     return date
-      ? new Date(date).toLocaleDateString()
+      ? new Date(date.length === 10 ? date + "T00:00:00" : date).toLocaleDateString("en-US")
       : "Unknown";
   };
 
@@ -83,7 +84,7 @@ function CitationViewer({ url, citationId }) {
         disabled={loading}
         aria-expanded={expanded}
       >
-        {loading
+        <AppIcon name={loading ? "loading" : "shield"} className={loading ? "pl-spin" : ""} /> {loading
           ? "Verifying..."
           : expanded
           ? "Hide Citation"
@@ -92,7 +93,7 @@ function CitationViewer({ url, citationId }) {
 
       {error && (
         <div className="citation-error" role="alert">
-          {error}
+          <AppIcon name="alert" /> {error}
         </div>
       )}
 
@@ -101,19 +102,20 @@ function CitationViewer({ url, citationId }) {
 
           <div className="verification-header">
             <span className="verified-label">
-              ✓ Matches Saved Text
+              <AppIcon name="check" size={16} /> Matches saved text
             </span>
 
             <button
               className="copy-quote-button"
               onClick={copyQuote}
             >
-              {copied ? "✓ Copied" : "Copy Quote"}
+              <AppIcon name={copied ? "check" : "copy"} size={16} /> {copied ? "Copied" : "Copy quote"}
             </button>
           </div>
 
           <h4>{citation.title}</h4>
 
+          <p className="pl-quote-label">Original quotation</p>
           <blockquote className="verified-quote">
             {citation.passage}
           </blockquote>
@@ -149,7 +151,7 @@ function CitationViewer({ url, citationId }) {
               rel="noopener noreferrer"
               className="citation-source-link"
             >
-              Open Original Source ↗
+              Open original source <AppIcon name="external" size={16} />
             </a>
           )}
 

@@ -1,3 +1,4 @@
+import AppIcon from "./AppIcon";
 import { useNovaGuide } from "./Nova";
 import React, { useState } from "react";
 import "./SearchResultCard.css";
@@ -102,7 +103,7 @@ function SearchResultCard({ result, index }) {
           disabled={loading}
           aria-expanded={expanded}
         >
-          {loading
+          <AppIcon name={loading ? "loading" : "document"} className={loading ? "pl-spin" : ""} /> {loading
             ? "Extracting evidence..."
             : inspection && expanded
             ? "Hide Evidence"
@@ -118,21 +119,21 @@ function SearchResultCard({ result, index }) {
             target="_blank"
             rel="noopener noreferrer"
           >
-            Visit Source ↗
+            Visit source <AppIcon name="external" size={16} />
           </a>
         )}
       </div>
 
       {loading && (
         <div className="extraction-loader" role="status">
-          <div className="evidence-spinner"></div>
+          <AppIcon name="loading" size={22} className="pl-spin" />
           Reading source and extracting passages...
         </div>
       )}
 
       {error && (
         <div className="inspection-error" role="alert">
-          {error}
+          <AppIcon name="alert" /> {error}
         </div>
       )}
 
@@ -140,7 +141,7 @@ function SearchResultCard({ result, index }) {
         <section className="extracted-evidence">
 
           <div className="extraction-heading">
-            <h4>Extracted Evidence</h4>
+            <h4><AppIcon name="document" /> Extracted evidence</h4>
             <span className="passage-count">
               {inspection.evidence.length} passages
             </span>
@@ -186,7 +187,7 @@ function SearchResultCard({ result, index }) {
 
               {item.warnings?.map((warning, i) => (
                 <p className="extraction-warning" key={i}>
-                  ⚠ {warning}
+                  <AppIcon name="alert" size={16} /> {warning}
                 </p>
               ))}
             </div>
@@ -194,7 +195,7 @@ function SearchResultCard({ result, index }) {
 
           {inspection.warnings?.map((warning, i) => (
             <div className="extraction-warning" key={i}>
-              ⚠ {warning}
+              <AppIcon name="alert" size={16} /> {warning}
             </div>
           ))}
 

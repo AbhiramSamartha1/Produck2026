@@ -1,3 +1,4 @@
+import AppIcon from "./AppIcon";
 import React from "react";
 import "./SearchFilters.css";
 
@@ -20,7 +21,7 @@ function SearchFilters({
     <section className="filter-panel">
 
       <div className="filter-header">
-        <h3>Search Filters</h3>
+        <h3><AppIcon name="filter" size={20} /> Search filters</h3>
 
         <button
           type="button"
@@ -28,7 +29,7 @@ function SearchFilters({
           onClick={resetFilters}
           disabled={loading}
         >
-          ↻ Reset Filters
+          <AppIcon name="refresh" size={16} /> Reset filters
         </button>
       </div>
 
@@ -36,7 +37,7 @@ function SearchFilters({
 
         <div className="filter-group">
           <label htmlFor="research-role">
-            Research Role
+            <AppIcon name="list" size={16} /> Research role
           </label>
 
           <select
@@ -54,7 +55,7 @@ function SearchFilters({
 
         <div className="filter-group">
           <label htmlFor="freshness">
-            Publication Date
+            <AppIcon name="calendar" size={16} /> Publication date
           </label>
 
           <select
@@ -73,7 +74,7 @@ function SearchFilters({
 
         <div className="filter-group">
           <label htmlFor="result-limit">
-            Maximum Results
+            <AppIcon name="filter" size={16} /> Maximum results
           </label>
 
           <select
@@ -107,7 +108,7 @@ function SearchFilters({
 
       {freshness !== "any" && (
         <p className="filter-note">
-          Dated searches use Serper through Produck. Dates are provider estimates. Undated pages are excluded.
+          <AppIcon name="info" size={16} /> Dated searches use Serper through Produck. Dates are provider estimates. Undated pages are excluded.
         </p>
       )}
 

@@ -1,3 +1,4 @@
+import AppIcon from "./AppIcon";
 import { useNovaGuide } from "./Nova";
 import DeleteConfirm from "./DeleteConfirm";
 import { Link } from "react-router-dom";
@@ -142,30 +143,31 @@ function SavedSources() {
             onClick={fetchSources}
             disabled={loading || deleting !== null}
           >
-            {loading ? "Refreshing..." : "↻ Refresh"}
+            <AppIcon name={loading ? "loading" : "refresh"} className={loading ? "pl-spin" : ""} /> {loading ? "Refreshing..." : "Refresh"}
           </button>
         </header>
 
         <section className="library-stats">
 
           <div className="library-stat">
-            <span>Total Sources</span>
+            <span><AppIcon name="book" /> Total sources</span>
             <strong>{sources.length}</strong>
           </div>
 
           <div className="library-stat">
-            <span>Extracted Characters</span>
-            <strong>{totalCharacters.toLocaleString()}</strong>
+            <span><AppIcon name="document" /> Extracted characters</span>
+            <strong>{totalCharacters.toLocaleString("en-US")}</strong>
           </div>
 
           <div className="library-stat">
-            <span>Matching Sources</span>
+            <span><AppIcon name="search" /> Matching sources</span>
             <strong>{filteredSources.length}</strong>
           </div>
 
         </section>
 
         <div className="library-search">
+          <AppIcon name="search" size={19} />
           <input
             type="search"
             placeholder="Search saved sources by title or URL..."
@@ -177,33 +179,33 @@ function SavedSources() {
 
         {error && (
           <div className="library-error" role="alert">
-            {error}
+            <AppIcon name="alert" /> {error}
           </div>
         )}
 
         {message && (
           <div className="library-success" role="status">
-            {message}
+            <AppIcon name="check" /> {message}
           </div>
         )}
 
         {loading && (
           <div className="library-loading" role="status">
-            <div className="library-spinner"></div>
+            <AppIcon name="loading" size={25} className="pl-spin" />
             Loading saved sources...
           </div>
         )}
 
         {!loading && !error && sources.length === 0 && (
           <div className="library-empty">
-            <h2>No saved sources yet</h2>
+            <AppIcon name="book" size={32} /><h2>No saved sources yet</h2>
 
             <p>
               Search the web and inspect a result to save evidence.
             </p>
 
             <Link to="/search" className="library-start">
-              Start Searching
+              <AppIcon name="search" /> Start searching
             </Link>
           </div>
         )}
@@ -212,7 +214,7 @@ function SavedSources() {
           sources.length > 0 &&
           filteredSources.length === 0 && (
             <div className="library-empty">
-              <h2>No matching sources</h2>
+              <AppIcon name="search" size={28} /><h2>No matching sources</h2>
               <p>Try another title or URL.</p>
             </div>
           )}
@@ -228,7 +230,7 @@ function SavedSources() {
 
                 <div className="library-card-header">
                   <span className="saved-badge">
-                    Saved
+                    <AppIcon name="check" size={16} /> Saved
                   </span>
 
                   <span className="library-date">
@@ -256,7 +258,7 @@ function SavedSources() {
                   <div>
                     <span>Characters</span>
                     <strong>
-                      {(source.chars || 0).toLocaleString()}
+                      {(source.chars || 0).toLocaleString("en-US")}
                     </strong>
                   </div>
 
@@ -271,7 +273,7 @@ function SavedSources() {
                       rel="noopener noreferrer"
                       className="library-open"
                     >
-                      Open Source ↗
+                      Open source <AppIcon name="external" size={16} />
                     </a>
                   )}
 
@@ -280,7 +282,7 @@ function SavedSources() {
                     onClick={() => setPendingSource(source)}
                     disabled={deleting !== null}
                   >
-                    {deleting === source.id
+                    <AppIcon name={deleting === source.id ? "loading" : "trash"} size={16} className={deleting === source.id ? "pl-spin" : ""} /> {deleting === source.id
                       ? "Deleting..."
                       : "Delete"}
                   </button>

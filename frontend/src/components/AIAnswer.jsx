@@ -1,3 +1,4 @@
+import AppIcon from "./AppIcon";
 import React, { useState } from "react";
 import CitationViewer from "./CitationViewer";
 import "./AIAnswer.css";
@@ -29,7 +30,7 @@ function AIAnswer({ answer }) {
   if (answer.status !== "ready") {
     return (
       <section className="ai-answer-unavailable">
-        <h3>AI Answer</h3>
+        <h3><AppIcon name="info" /> AI answer</h3>
         <p>{answer.message}</p>
       </section>
     );
@@ -41,11 +42,11 @@ function AIAnswer({ answer }) {
       <div className="ai-answer-header">
 
         <div className="ai-answer-title">
-          <span className="ai-answer-icon">✦</span>
+          <span className="ai-answer-icon"><AppIcon name="sparkle" size={24} /></span>
 
           <div>
-            <h2>AI Answer</h2>
-            <p>Generated from retrieved evidence</p>
+            <h2>AI answer</h2>
+            <p>English interpretation of retrieved evidence</p>
           </div>
         </div>
 
@@ -53,7 +54,7 @@ function AIAnswer({ answer }) {
           className="ai-copy-button"
           onClick={copyAnswer}
         >
-          {copied ? "✓ Copied" : "Copy Answer"}
+          <AppIcon name={copied ? "check" : "copy"} size={16} /> {copied ? "Copied" : "Copy answer"}
         </button>
 
       </div>
@@ -86,14 +87,14 @@ function AIAnswer({ answer }) {
         </span>
 
         <span className="ai-verified-badge">
-          ✓ {answer.citations_checked} citations checked
+          <AppIcon name="shield" size={16} /> {answer.citations_checked} citations checked
         </span>
 
       </div>
 
       <div className="ai-supporting-sources">
 
-        <h3>Supporting Sources</h3>
+        <h3><AppIcon name="book" /> Supporting sources</h3>
 
         {answer.claims.map((claim, index) => (
           <article
@@ -114,12 +115,13 @@ function AIAnswer({ answer }) {
                   target="_blank"
                   rel="noopener noreferrer"
                 >
-                  {claim.title || claim.url} ↗
+                  {claim.title || claim.url} <AppIcon name="external" size={16} />
                 </a>
               )}
 
             </div>
 
+            <p className="pl-quote-label">Original quotation</p>
             <blockquote>
               {claim.quote}
             </blockquote>

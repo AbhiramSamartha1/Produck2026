@@ -1,3 +1,4 @@
+import AppIcon from "./components/AppIcon";
 import { useNovaGuide } from "./components/Nova";
 import { FormEvent, useState } from 'react'
 
@@ -59,7 +60,7 @@ export default function App() {
 
       <section className="intro">
         <p className="kicker">Search with receipts</p>
-        <h1>Get the answer.<br /><span>Keep the evidence.</span></h1>
+        <h1>Find the answer.<br /><span>Keep the evidence.</span></h1>
         <p className="lede">Ask across your indexed sources. Proofline brings back the passage, its source, and how fresh it is.</p>
       </section>
 
@@ -67,27 +68,27 @@ export default function App() {
         <label htmlFor="question">What do you need to know?</label>
         <div className="search-row">
           <input id="question" value={question} onChange={(event) => setQuestion(event.target.value)} placeholder="Ask a question about your sources…" />
-          <button type="submit" disabled={busy || !question.trim()}>{busy ? 'Searching…' : 'Find evidence'} <span aria-hidden="true">↗</span></button>
+          <button type="submit" disabled={busy || !question.trim()}><AppIcon name={busy ? "loading" : "search"} className={busy ? "pl-spin" : ""} /> {busy ? 'Searching…' : 'Find evidence'} <AppIcon name="external" size={16} /></button>
         </div>
-        <div className="search-foot"><span>Evidence from indexed pages</span><span>Passage-level citations</span></div>
+        <div className="search-foot"><span><AppIcon name="database" size={16} /> Evidence from indexed pages</span><span><AppIcon name="shield" size={16} /> Passage-level citations</span></div>
       </form>
 
       {error && <p className="notice error" role="alert">{error}</p>}
-      {!answer && !error && <section className="empty"><div className="empty-symbol">✳</div><div><h2>Your evidence will show up here</h2><p>Add a source through the REST API, then ask a question about it.</p></div></section>}
+      {!answer && !error && <section className="empty"><div className="empty-symbol"><AppIcon name="book" size={24} /></div><div><h2>Your evidence will show up here</h2><p>Add a source through the REST API, then ask a question about it.</p></div></section>}
 
       {answer && <section className="results" aria-live="polite">
         <div className="result-heading"><div><p className="kicker">Evidence report</p><h2>{answer.question}</h2></div><span className="result-count">{answer.evidence.length} passages</span></div>
         <p className="summary">{answer.summary}</p>
-        {answer.warnings.map((warning) => <p className="notice" key={warning}>⚠ {warning}</p>)}
+        {answer.warnings.map((warning) => <p className="notice" key={warning}><AppIcon name="alert" size={16} /> {warning}</p>)}
         <div className="evidence-list">
           {answer.evidence.map((item) => <article className="evidence" key={item.citation_id}>
             <div className="evidence-meta"><span className="citation">{item.citation_id}</span><span className={`freshness ${item.freshness}`}>{item.freshness.replace('_', ' ')}</span><span className="score">fit {Math.round(item.score * 100)}%</span></div>
             <blockquote>{item.passage}</blockquote>
-            <div className="source-row"><a href={item.url} target="_blank" rel="noreferrer">{item.title} <span aria-hidden="true">↗</span></a><span>{item.published_at ?? 'date unknown'}</span></div>
+            <div className="source-row"><a href={item.url} target="_blank" rel="noreferrer">{item.title} <AppIcon name="external" size={15} /></a><span>{item.published_at ?? 'date unknown'}</span></div>
           </article>)}
         </div>
       </section>}
-      <footer>Proofline <span>·</span> retrieval starter</footer>
+      <footer>Proofline <span>·</span> Evidence library</footer>
     </main>
   )
 }
