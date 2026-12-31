@@ -2,7 +2,7 @@ import AppIcon from "./AppIcon";
 import QuackLoader, { QuackMark } from "./QuackLoader";
 import { API_URL } from "../api";
 import { useNovaGuide } from "./Nova";
-import React, { useState } from "react";
+import React, { useId, useState } from "react";
 import "./SearchResultCard.css";
 import CitationViewer from "./CitationViewer";
 import { ScrollReveal, safeSourceUrl, SourceDomain, EvidenceMetadata, EvidenceNotes, formatPreview } from "./ResultPresentation";
@@ -12,7 +12,10 @@ function SearchResultCard({ result, index }) {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [expanded, setExpanded] = useState(false);
-  useNovaGuide(loading ? 10 : error ? 12 : expanded && inspection ? (inspection.evidence.length ? 7 : 9) : 0);
+  const targetId = "nova-source-" + useId();
+  useNovaGuide(loading ? "inspect-pending" : error ? "inspect-error" :
+    expanded && inspection ? (inspection.evidence.length ? "inspect-ready" : "inspect-empty") : null,
+    { targetId, passages: expanded ? inspection?.evidence?.length : undefined, warnings: expanded ? inspection?.warnings?.length : undefined });
 
   const handleInspect = async () => {
     if (loading) return;
@@ -67,7 +70,7 @@ function SearchResultCard({ result, index }) {
   const preview = formatPreview(result.snippet, result.title);
 
   return (
-    <ScrollReveal className="source-card pl-result-card">
+    <ScrollReveal id={targetId} className="source-card pl-result-card">
       <div className="source-header">
         <span className="source-rank" aria-label={`Result ${index + 1}`}>{index + 1}</span>
         <div className="source-info">

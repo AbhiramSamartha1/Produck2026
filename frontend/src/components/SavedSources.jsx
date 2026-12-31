@@ -17,7 +17,8 @@ function SavedSources() {
   const [pendingSource, setPendingSource] = useState(null);
   const [deleting, setDeleting] = useState(null);
   const [message, setMessage] = useState("");
-  useNovaGuide(error ? 12 : 8);
+  useNovaGuide(loading ? "library-pending" : error ? "library-error" : sources.length === 0 ? "library-empty" : "library-idle",
+    loading ? {} : { sources: sources.length });
 
   const fetchSources = async () => {
     setLoading(true);

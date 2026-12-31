@@ -42,9 +42,14 @@ function AutoResearch() {
   const [error, setError] = useState("");
   const [allowWeb, setAllowWeb] = useState(true);
   const [autoExtract, setAutoExtract] = useState(true);
-  useNovaGuide(speaking ? 13 : loading ? 10 : error || research?.web_error ? 12 :
-    snapshot ? 16 : !research ? 1 : research.local_report.evidence.length ? 11 :
-    research.web_results.length ? 6 : 9);
+  const passages = research?.local_report?.evidence?.length || 0;
+  useNovaGuide(speaking ? "dictation" : loading ? "research-pending" : error ? "research-error" :
+    snapshot ? "research-restored" : research?.web_error ? "research-web-error" :
+    !research ? "research-idle" : !passages ? "research-empty" :
+    research.ai_answer?.status !== "ready" ? "research-ai-unavailable" : "research-ready",
+    research ? { passages, results: research.web_results?.length || 0, checked: research.ai_answer?.citations_checked || 0,
+      aiStatus: research.ai_answer?.status, warnings: (research.local_report?.warnings?.length || 0) + (research.warnings?.length || 0),
+      report: research.reportTime } : {});
 
   const handleResearch = async (event) => {
     event.preventDefault();

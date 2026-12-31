@@ -1,314 +1,295 @@
 import AppIcon from "./AppIcon";
-import { AnimatePresence, motion, useReducedMotion } from "motion/react";
+import { motion, useReducedMotion } from "motion/react";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { useLocation } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
+import { useNovaEvent, useNovaGuide } from "./NovaGuideStore";
+import { clips, defaultNovaEvent, describeNova, novaHintKey, NOVA_WAIT_MS } from "./NovaPolicy";
 import "./Nova.css";
 
+export { useNovaGuide };
 const root = import.meta.env.BASE_URL + "nova/";
-const guides = {
-  1: ["welcome", "Meet Nova", "Start with a question or take a quick tour of Proofline."],
-  2: ["tour", "Take a tour", "Explore research, web search and your saved library."],
-  3: ["ask-evidence", "Ask your sources", "Ask a specific question about material you’ve saved."],
-  4: ["web-search", "Search the web", "Discover pages, then inspect a result for evidence."],
-  5: ["filters", "Narrow your search", "Choose a role and date range to refine the results."],
-  6: ["inspect", "Inspect a result", "Open a result to find passages that match your question."],
-  7: ["citation", "Verify a citation", "Compare the original quotation with the saved source text."],
-  8: ["saved-sources", "Your saved sources", "Find and manage the pages in your library."],
-  9: ["no-evidence", "No matching evidence", "Try a shorter question or add a relevant source."],
-  10: ["searching", "Research in progress", "Wait for results before submitting another question."],
-  11: ["success", "Review the evidence", "Read the passages before relying on the answer."],
-  12: ["error", "Troubleshooting", "Read the message on the page and check your connection."],
-  13: ["listening", "Voice input", "Use the microphone, then submit your finished question."],
-  14: ["goodbye", "Finish your session", "Check your research history before you go."],
-  16: ["report", "Save a report", "Use Print / Save as PDF at the end of a report."],
-  17: ["goodbye", "Wrap up with Nova", "Come back to your saved sources for your next question."],
-  18: ["demo-intro-judge", "Demo · Introduction", "Part 1 of 3 · Meet Proofline."],
-  19: ["demo-features", "Demo · Features", "Part 2 of 3 · Explore the workflow."],
-  20: ["demo-outro", "Demo · Closing", "Part 3 of 3 · Finish the demo."]
-};
-const next = {1:2,2:3,3:4,4:5,5:6,6:7,7:8,8:16,9:3,10:6,11:6,12:2,13:3,14:1,16:17,17:1,18:19,19:20,20:1};
-const paths = {"/":1,"/search":4,"/evidence":3,"/saved-sources":8,"/backend-status":12};
-export function useNovaGuide(id) {
-  useEffect(() => {
-    if (id) window.dispatchEvent(new CustomEvent("proofline:guide", {detail:id}));
-  }, [id]);
-}
-export default function Nova() {
-  const { pathname } = useLocation();
-  return <Guide pathname={pathname} initial={paths[pathname] || 2} />;
-}
-const preferenceKey = "proofline.nova.muted";
-function readMuted() {
-  try { return localStorage.getItem(preferenceKey) === "true"; }
+const muteKey = "proofline.nova.muted";
+const automaticKey = "proofline.nova.autoExplain";
+function readSetting(key) {
+  try { return localStorage.getItem(key) === "true"; }
   catch { return false; }
 }
-const groups = [
-  ["Get started", [1,2,13]],
-  ["Research and evidence", [3,4,5,6,7,8,10,11,16]],
-  ["Help and wrap up", [9,12,14,17]],
-  ["Hackathon demo", [18,19,20]]
-];
-
-const formatTime = (n) => {
+function writeSetting(key, value) {
+  try { localStorage.setItem(key, String(value)); } catch {}
+}
+const formatTime = n => {
   const seconds = Number.isFinite(n) ? Math.max(0, Math.floor(n)) : 0;
   return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
 };
 const stateText = {
-  loading: "Loading video",
-  buffering: "Buffering",
-  playing: "Playing",
-  paused: "Paused",
-  ended: "Complete",
-  error: "Video unavailable"
+  loading: "Loading video", buffering: "Buffering", playing: "Playing",
+  paused: "Paused", ended: "Complete", error: "Video unavailable"
 };
-function Guide({ initial, pathname }) {
-  const [cue, setCue] = useState(initial);
-  const [clip, setClip] = useState(0);
-  const [muted, setMuted] = useState(readMuted);
-  const [mic, setMic] = useState(false);
-  const [phase, setPhase] = useState("loading");
+
+export default function Nova() {
+  const { pathname } = useLocation();
+  const navigate = useNavigate();
+  const active = useNovaEvent(pathname);
+  const event = active?.event || defaultNovaEvent(pathname);
+  const advice = describeNova(event, active?.facts);
+  const contextKey = active ? `${active.pathname}:${active.token}:${active.revision}` : `idle:${pathname}`;
+  const silent = advice.mode === "silent";
+  const [slowKey, setSlowKey] = useState(null);
+  const [hint, setHint] = useState(null);
+  const seen = useRef(new Set());
+  const [autoExplain, setAutoExplain] = useState(() => readSetting(automaticKey));
+  const [muted, setMuted] = useState(() => readSetting(muteKey));
+  const [session, setSession] = useState(null);
   const [clock, setClock] = useState({ current: 0, duration: 0 });
+  const [phase, setPhase] = useState("loading");
   const [attempt, setAttempt] = useState(0);
-  const [topics, setTopics] = useState(false);
-  const [filter, setFilter] = useState("");
-  const video = useRef(null);
   const launch = useRef(null);
   const close = useRef(null);
-  const trigger = useRef(null);
-  const panel = useRef(null);
-  const search = useRef(null);
-  const previousPath = useRef(pathname);
+  const video = useRef(null);
   const reduced = useReducedMotion();
-  const opened = !!clip;
-  const info = guides[clip || cue];
-  const loading = phase === "loading" || phase === "buffering";
-  const failed = phase === "error";
+  const hintKey = novaHintKey(active, advice);
+  const eligible = !!hintKey && (advice.mode === "need" || advice.mode === "milestone" ||
+    (advice.mode === "wait" && slowKey === contextKey));
+  const showHint = !session && eligible && hint === hintKey && !silent;
+  const opened = !!session && !silent && session.contextKey === contextKey;
   const playing = phase === "playing";
   const playbackActive = playing || phase === "buffering";
+  const loading = phase === "loading" || phase === "buffering";
+  const failed = phase === "error";
 
-  // Keep the panel and preferences intact when navigating, but do not let
-  // an old clip continue speaking on another page.
+  useEffect(() => {
+    setSlowKey(null);
+    if (advice.mode !== "wait" || !active) return;
+    const remaining = Math.max(0, NOVA_WAIT_MS - (Date.now() - active.startedAt));
+    const timer = setTimeout(() => setSlowKey(contextKey), remaining);
+    return () => clearTimeout(timer);
+  }, [contextKey, advice.mode]);
+
+  // Old clips must stop before navigation, a new operation, or dictation.
   useLayoutEffect(() => {
-    if (previousPath.current !== pathname) {
-      previousPath.current = pathname;
+    if (session && (session.contextKey !== contextKey || silent)) {
       video.current?.pause();
-      setCue(initial);
-      setMic(false);
-      setTopics(false);
-      setFilter("");
+      setSession(null);
     }
-  }, [pathname, initial]);
-  useLayoutEffect(() => {
-    function suggest(e) {
-      if (!guides[e.detail]) return;
-      setCue(e.detail);
-      const dictating = e.detail === 13;
-      setMic(dictating);
-      if (dictating) {
-        video.current?.pause();
-        setClip(0);
-        setTopics(false);
-      }
-    }
-    window.addEventListener("proofline:guide", suggest);
-    return () => window.removeEventListener("proofline:guide", suggest);
-  }, []);
-  useEffect(() => {
-    try { localStorage.setItem(preferenceKey, String(muted)); } catch {}
-  }, [muted]);
+  }, [contextKey, silent, session?.contextKey]);
 
-  function show(id) {
-    if (!guides[id] || mic) return;
+  function begin(currentAdvice, source = "manual", play = false, chosenClip = currentAdvice.clip) {
+    if (silent) return;
     video.current?.pause();
-    setTopics(false);
-    setFilter("");
-    setPhase("loading");
+    setHint(null);
     setClock({ current: 0, duration: 0 });
+    setPhase("loading");
     setAttempt(n => n + 1);
-    setClip(id);
+    setSession({ contextKey, advice: currentAdvice, clip: chosenClip, play, source });
   }
-  function dismiss() {
-    video.current?.pause();
-    setTopics(false);
-    setClip(0);
-    requestAnimationFrame(() => launch.current?.focus({ preventScroll: true }));
-  }
-  function select(id) {
-    show(id);
-    requestAnimationFrame(() => trigger.current?.focus({ preventScroll: true }));
-  }
-  function syncVideo(e) {
-    const el = e.currentTarget;
-    setClock({
-      current: Number.isFinite(el.currentTime) ? el.currentTime : 0,
-      duration: Number.isFinite(el.duration) ? el.duration : 0
-    });
-  }
-  // A gesture opens Nova. If autoplay is rejected, show a real Play button,
-  // rather than reporting that an unplayed video is playing.
+
+  // Prompt only in response to real, current evidence/workflow events. One
+  // educational success hint per workflow; a new request can report its own
+  // failures. No focus stealing and no unsolicited audio by default.
   useEffect(() => {
-    if (!opened || !video.current) return;
-    const el = video.current;
-    let active = true;
-    el.play().catch(() => {
-      if (active && !el.error) setPhase("paused");
-    });
-    return () => { active = false; };
-  }, [opened, clip, attempt]);
-  useEffect(() => {
-    if (opened) close.current?.focus({ preventScroll: true });
-  }, [opened]);
-  useEffect(() => {
-    if (!topics) return;
-    search.current?.focus({ preventScroll: true });
-    function outside(e) {
-      if (!panel.current?.contains(e.target)) setTopics(false);
+    if (!eligible || silent) {
+      setHint(null);
+      return;
     }
-    document.addEventListener("pointerdown", outside);
-    return () => document.removeEventListener("pointerdown", outside);
-  }, [topics]);
+    if (seen.current.has(hintKey)) return;
+    seen.current.add(hintKey);
+    setHint(hintKey);
+    if (autoExplain && advice.mode !== "wait" && !document.hidden && !document.querySelector("dialog[open]")) {
+      begin(advice, "automatic", true);
+    }
+  }, [hintKey, eligible, contextKey, autoExplain]);
+
   useEffect(() => {
-    if (!opened) return;
+    writeSetting(muteKey, muted);
+  }, [muted]);
+  useEffect(() => {
+    writeSetting(automaticKey, autoExplain);
+  }, [autoExplain]);
+
+  // Prevent audio from interfering with external dialogs or a hidden tab.
+  useEffect(() => {
+    function silenceWhenCovered() {
+      if (document.hidden || document.querySelector("dialog[open]")) video.current?.pause();
+    }
+    const observer = new MutationObserver(silenceWhenCovered);
+    observer.observe(document.body, { subtree: true, attributes: true, attributeFilter: ["open"] });
+    document.addEventListener("visibilitychange", silenceWhenCovered);
+    return () => { observer.disconnect(); document.removeEventListener("visibilitychange", silenceWhenCovered); };
+  }, []);
+
+  useEffect(() => {
+    if (!opened || !session?.play || !video.current) return;
+    const el = video.current;
+    let current = true;
+    if (document.hidden || document.querySelector("dialog[open]")) {
+      setPhase("paused");
+      return;
+    }
+    el.play().catch(() => {
+      if (current && !el.error) setPhase("paused");
+    });
+    return () => { current = false; el.pause(); };
+  }, [opened, session?.play, session?.clip, attempt]);
+
+  function dismiss(restoreFocus = false) {
+    video.current?.pause();
+    setHint(null);
+    setSession(null);
+    if (restoreFocus) requestAnimationFrame(() => launch.current?.focus({ preventScroll: true }));
+  }
+  useEffect(() => {
+    if (opened && session?.source === "manual") close.current?.focus({ preventScroll: true });
+  }, [opened, session?.source]);
+  useEffect(() => {
+    if (!opened && !showHint) return;
     function escape(e) {
       if (e.key !== "Escape" || document.querySelector("dialog[open]")) return;
       e.preventDefault();
-      if (topics) {
-        setTopics(false);
-        trigger.current?.focus();
-      } else dismiss();
+      dismiss(opened);
     }
     window.addEventListener("keydown", escape);
     return () => window.removeEventListener("keydown", escape);
-  }, [opened, topics]);
+  }, [opened, showHint]);
+
+  function actionNext(action) {
+    if (!action) return;
+    dismiss(false);
+    if (action.to) { navigate(action.to); return; }
+    const container = action.targetId ? document.getElementById(action.targetId) : document;
+    const target = (action.selector && container?.querySelector(action.selector)) || (action.targetId ? container : null);
+    if (!target) return;
+    requestAnimationFrame(() => {
+      if (!target.isConnected) return;
+      target.scrollIntoView({ block: "center", behavior: reduced ? "instant" : "smooth" });
+      if (target.matches("button,input,select,a,textarea")) target.focus({ preventScroll: true });
+    });
+  }
+  function startVideo(chosenClip = session?.clip) {
+    if (!session || !clips[chosenClip] || silent) return;
+    video.current?.pause();
+    setPhase("loading");
+    setClock({ current: 0, duration: 0 });
+    setAttempt(n => n + 1);
+    setSession(prev => prev ? { ...prev, clip: chosenClip, play: true } : null);
+  }
+  function syncVideo(e) {
+    const el = e.currentTarget;
+    setClock({ current: Number.isFinite(el.currentTime) ? el.currentTime : 0, duration: Number.isFinite(el.duration) ? el.duration : 0 });
+  }
   function toggle() {
     const el = video.current;
-    if (!el || failed) return;
+    if (!el || failed || silent) return;
     if (el.paused || el.ended) {
       if (el.ended) el.currentTime = 0;
       el.play().catch(() => { if (!el.error) setPhase("paused"); });
     } else el.pause();
   }
-  function seek(event) {
+  function seek(e) {
     const el = video.current;
     if (!el || !Number.isFinite(el.duration)) return;
-    el.currentTime = Math.max(0, Math.min(el.duration, Number(event.target.value)));
+    el.currentTime = Math.max(0, Math.min(el.duration, Number(e.target.value)));
     syncVideo({ currentTarget: el });
     if (phase === "ended" && !el.ended) setPhase("paused");
   }
-  const matching = groups.map(([label, ids]) => [label, ids.filter(id =>
-    !filter || (guides[id][1] + " " + guides[id][2]).toLowerCase().includes(filter.trim().toLowerCase())
-  )]).filter(([, ids]) => ids.length);
 
-  return <aside className="nv" aria-label="Nova assistant">
-    <motion.button
-      whileHover={reduced ? undefined : { y: -4, rotate: -.8 }}
-      whileTap={reduced ? undefined : { y: 2 }}
-      type="button"
-      className="nv-launch"
-      ref={launch}
-      hidden={opened}
-      disabled={mic}
-      aria-expanded={opened}
-      aria-label={mic ? "Nova paused during dictation" : "Nova · " + guides[cue][1]}
-      title={"NOVA — " + guides[cue][1]}
-      onClick={() => show(cue)}
-    >
-      <span className="nv-launch-avatar">
-        <img src={root + "portrait.jpg"} alt="" />
-        <span className="nv-presence" aria-hidden="true" />
-      </span>
-      <span className="nv-launch-copy"><strong>NOVA<span className="nv-dot">.</span></strong><small>{mic ? "Paused for dictation" : "Your research guide"}</small></span>
-      <span className="nv-launch-arrow"><AppIcon name="sparkle" size={22} /></span>
-    </motion.button>
-    <AnimatePresence>
-    {opened && <motion.section
-      key="nova-panel"
-      ref={panel}
-      initial={reduced ? false : { opacity: 0, y: 22, scale: .95 }}
-      animate={{ opacity: 1, y: 0, scale: 1 }}
-      exit={reduced ? { opacity: 0 } : { opacity: 0, y: 14, scale: .97 }}
-      transition={reduced ? { duration: 0 } : { type: "spring", stiffness: 360, damping: 29 }}
-      className="nv-panel"
-      role="dialog"
-      aria-label="Nova guide"
-    >
-      <header className="nv-header">
-        <div className="nv-header-avatar"><img src={root + "portrait.jpg"} alt="" /><span className="nv-presence" aria-hidden="true" /></div>
-        <div className="nv-heading"><strong>NOVA<span className="nv-dot">.</span></strong><small>Personal video guide</small></div>
-        <button type="button" className="nv-close" ref={close} aria-label="Close Nova" onClick={dismiss}><AppIcon name="close" size={21} /></button>
-      </header>
-      <div className="nv-media">
-        {failed ? <div className="nv-media-fallback">
-          <img src={root + "portrait.jpg"} alt="Nova" />
-          <p>Video unavailable. The guide is still here for you.</p>
-          <button className="nv-retry" type="button" onClick={() => show(clip)}><AppIcon name="refresh" size={17} /> Retry video</button>
-        </div> :
-        <video key={clip + "-" + attempt} ref={video} preload="auto" playsInline muted={muted}
-          disablePictureInPicture aria-label={info[1]} poster={root + "portrait.jpg"}
-          src={root + "nova-" + info[0] + "-" + clip + ".mp4"}
-          onLoadedMetadata={syncVideo} onDurationChange={syncVideo} onTimeUpdate={syncVideo}
-          onPlaying={() => setPhase("playing")}
-          onPause={e => { if (!e.currentTarget.ended && !e.currentTarget.error) setPhase("paused"); }}
-          onWaiting={e => { if (!e.currentTarget.paused) setPhase("buffering"); }}
-          onCanPlay={e => { if (e.currentTarget.paused && !e.currentTarget.ended) setPhase(p => p === "loading" || p === "buffering" ? "paused" : p); }}
-          onError={() => { setPhase("error"); setClock({ current: 0, duration: 0 }); }}
-          onEnded={() => { if (clip === 18 || clip === 19) show(clip + 1); else setPhase("ended"); }} />}
-        <div className="nv-media-badge" aria-live="polite"><span className={`nv-media-dot nv-${phase}`} />{stateText[phase]}</div>
-        <span className="nv-media-brand" aria-hidden="true"><AppIcon name="sparkle" size={18} /> NOVA</span>
-        {loading && <div className="nv-buffer" aria-hidden="true"><AppIcon name="loading" size={28} className="pl-spin" /></div>}
-        {playing && <div className="nv-equalizer" aria-hidden="true">{[0, 1, 2, 3, 4].map(n => <i key={n} style={{ animationDelay: `${n * -.16}s` }} />)}</div>}
+  if (silent) return null;
+  const current = opened ? session.advice : advice;
+  const currentClip = opened ? clips[session.clip] : null;
+  const icon = advice.mode === "need" ? "alert" : advice.mode === "wait" ? "clock" : "sparkle";
+  const demoAdvice = { title: "Proofline walkthrough", message: "Watch the three-part product demonstration.", clip: 18 };
+  const dictationAdvice = { title: "Voice input", message: "In Google Chrome, allow microphone access, dictate your question, then finish and review the captured text. NOVA stays silent during dictation.", clip: 13 };
+
+  return <aside className="nv nv-smart" aria-label="NOVA contextual guide">
+    {!opened && !showHint && <motion.button type="button" ref={launch} className="nv-launch nv-quiet-launch"
+      whileHover={reduced ? undefined : { y: -2 }} whileTap={reduced ? undefined : { y: 2 }}
+      aria-label="Ask NOVA for context-specific help" aria-expanded={false}
+      title="NOVA — explain the current step" onClick={() => begin(advice)}>
+      <span className="nv-launch-avatar"><img src={root + "portrait.jpg"} alt="" /></span>
+      <span className="nv-launch-copy"><strong>NOVA<span className="nv-dot">.</span></strong><small>Explain this step</small></span>
+      <AppIcon name="info" size={19} />
+    </motion.button>}
+
+    {!opened && showHint && <motion.section key={hintKey} className={`nv-nudge nv-nudge-${advice.mode}`} aria-label="NOVA contextual hint"
+      initial={reduced ? false : { opacity: 0, y: 14, scale: .96 }} animate={{ opacity: 1, y: 0, scale: 1 }}
+      transition={reduced ? { duration: 0 } : { type: "spring", stiffness: 340, damping: 27 }}>
+      <div className="nv-nudge-header">
+        <div className="nv-nudge-avatar"><img src={root + "portrait.jpg"} alt="" /></div>
+        <div><strong>NOVA<span className="nv-dot">.</span></strong><small>Contextual guidance</small></div>
+        <button type="button" className="nv-nudge-close" aria-label="Dismiss NOVA hint" onClick={() => dismiss(false)}><AppIcon name="close" size={19} /></button>
       </div>
-      <div className="nv-caption" aria-live="polite">
-        <div className="nv-caption-kicker"><AppIcon name="book" size={16} /> {clip >= 18 ? "Hackathon demo" : "Guided walkthrough"}</div>
-        <h3>{info[1]}</h3>
-        <p>{info[2]}</p>
+      <div role="status" className="nv-nudge-text">
+        <div className="nv-nudge-title"><AppIcon name={icon} size={20} /><h3>{advice.title}</h3></div>
+        <p>{advice.message}</p>
       </div>
-      <div className="nv-transport">
-        <div className="nv-seek-row">
-          <span>{formatTime(clock.current)}</span>
-          <input className="nv-seek" aria-label="Nova playback position" type="range" min="0" max={clock.duration || 1} step=".01"
-            value={Math.min(clock.current, clock.duration || 1)} disabled={failed || !clock.duration} onChange={seek}
-            style={{ "--nv-progress": `${clock.duration ? clock.current / clock.duration * 100 : 0}%` }} />
-          <span>{formatTime(clock.duration)}</span>
-        </div>
-        <div className="nv-tools">
-          <button type="button" className="nv-control nv-play" disabled={failed} aria-label={playbackActive ? "Pause Nova" : "Play Nova"} onClick={toggle}>
-            <AppIcon name={playbackActive ? "pause" : "play"} size={22} />
-          </button>
-          <button type="button" className="nv-control" aria-label={muted ? "Unmute Nova" : "Mute Nova"} aria-pressed={muted} onClick={() => setMuted(v => !v)}>
-            <AppIcon name={muted ? "mute" : "volume"} size={20} />
-          </button>
-          <button type="button" className="nv-control" aria-label="Replay Nova clip" disabled={failed} onClick={() => show(clip)}><AppIcon name="refresh" size={20} /></button>
-          <button type="button" className="nv-topics" ref={trigger} aria-expanded={topics} aria-controls="nova-topics" aria-label="Nova topics" onClick={() => setTopics(v => !v)}>
-            <AppIcon name="list" size={19} /> Topics <AppIcon name={topics ? "chevronUp" : "down"} size={15} />
-          </button>
-          <button type="button" className="nv-next" aria-label={"Next · " + guides[next[clip || cue] || 1][1]} title={guides[next[clip || cue] || 1][1]} onClick={() => show(next[clip || cue] || 1)}>
-            <span>Next</span><AppIcon name="next" size={20} />
-          </button>
-        </div>
+      <div className="nv-nudge-actions">
+        {advice.action && <button type="button" className="nv-smart-action" onClick={() => actionNext(advice.action)}>{advice.action.label}<AppIcon name="next" size={17} /></button>}
+        <button type="button" className="nv-smart-listen" onClick={() => begin(advice, "manual", true)}><AppIcon name="play" size={18} /> Explain</button>
       </div>
-      {cue !== clip && !topics && <button className="nv-context" type="button" onClick={() => show(cue)}>
-        <span className="nv-context-icon"><AppIcon name="sparkle" size={20}/></span>
-        <span><small>Suggested for this screen</small><strong>{guides[cue][1]}</strong></span>
-        <AppIcon name="next" size={20} />
-      </button>}
-      <AnimatePresence initial={false}>
-      {topics && <motion.div key="topics" id="nova-topics" className="nv-list"
-        initial={reduced ? false : { opacity: 0, y: 6 }}
-        animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: reduced ? 0 : .17 }}
-        role="group" aria-label="Guide topics">
-        <div className="nv-topic-search"><AppIcon name="search" size={18}/><input ref={search} type="search" value={filter} onChange={e => setFilter(e.target.value)} aria-label="Search Nova topics" placeholder="Find a guide…" /></div>
-        <button type="button" className="nv-demo" onClick={() => select(18)}><AppIcon name="play" size={19} /> Watch the full demo <AppIcon name="next" size={18} /></button>
-        <div className="nv-topic-scroll">{matching.length ? matching.map(([label, ids]) =>
-          <div className="nv-topic-group" key={label}>
-            <h4>{label}</h4>
-            {ids.map(id => <button key={id} type="button" aria-current={id === clip ? "true" : undefined} onClick={() => select(id)}>
-              <AppIcon name={id === clip ? "check" : "play"} size={16} /> {guides[id][1]}
-            </button>)}
-          </div>) : <p className="nv-no-topics">No matching guides.</p>}</div>
-      </motion.div>}
-      </AnimatePresence>
     </motion.section>}
-    </AnimatePresence>
+
+    {opened && <motion.section key={contextKey} className="nv-panel nv-context-panel" role="dialog" aria-label="Nova guide"
+      initial={reduced ? false : { opacity: 0, y: 16, scale: .96 }} animate={{ opacity: 1, y: 0, scale: 1 }}
+      transition={reduced ? { duration: 0 } : { type: "spring", stiffness: 360, damping: 29 }}>
+      <header className="nv-header">
+        <div className="nv-header-avatar"><img src={root + "portrait.jpg"} alt="" /></div>
+        <div className="nv-heading"><strong>NOVA<span className="nv-dot">.</span></strong><small>Guidance for this step</small></div>
+        <button type="button" className="nv-close" ref={close} aria-label="Close Nova" onClick={() => dismiss(true)}><AppIcon name="close" size={21} /></button>
+      </header>
+      <div className="nv-caption" aria-live="polite">
+        <div className="nv-caption-kicker"><AppIcon name={current.mode === "need" ? "alert" : "info"} size={16} /> {session.clip >= 18 ? "Product walkthrough" : "Current step"}</div>
+        <h3>{current.title}</h3><p>{current.message}</p>
+      </div>
+      {session.play && <>
+        <div className="nv-media">
+          {failed ? <div className="nv-media-fallback">
+            <img src={root + "portrait.jpg"} alt="Nova" />
+            <p>Video unavailable. The contextual explanation above is still available.</p>
+            <button className="nv-retry" type="button" onClick={() => startVideo()}><AppIcon name="refresh" size={17} /> Retry video</button>
+          </div> :
+          <video key={session.clip + "-" + attempt} ref={video} preload="auto" playsInline muted={muted}
+            disablePictureInPicture aria-label={currentClip?.[1]} poster={root + "portrait.jpg"}
+            src={root + "nova-" + currentClip?.[0] + "-" + session.clip + ".mp4"}
+            onLoadedMetadata={syncVideo} onDurationChange={syncVideo} onTimeUpdate={syncVideo}
+            onPlaying={() => setPhase("playing")}
+            onPause={e => { if (!e.currentTarget.ended && !e.currentTarget.error) setPhase("paused"); }}
+            onWaiting={e => { if (!e.currentTarget.paused) setPhase("buffering"); }}
+            onCanPlay={e => { if (e.currentTarget.paused && !e.currentTarget.ended) setPhase(p => p === "loading" || p === "buffering" ? "paused" : p); }}
+            onError={() => { setPhase("error"); setClock({ current: 0, duration: 0 }); }}
+            onEnded={() => {
+              if (session.clip === 18 || session.clip === 19) startVideo(session.clip + 1);
+              else if (session.source === "automatic") dismiss(false);
+              else setPhase("ended");
+            }} />}
+          <div className="nv-media-badge" aria-live="polite"><span className={`nv-media-dot nv-${phase}`}/>{stateText[phase]}</div>
+          <span className="nv-media-brand"><AppIcon name="sparkle" size={18} /> NOVA</span>
+          {loading && <div className="nv-buffer" aria-hidden="true"><AppIcon name="loading" size={28} className="pl-spin" /></div>}
+          {playing && <div className="nv-equalizer" aria-hidden="true">{[0,1,2,3,4].map(n => <i key={n} style={{ animationDelay: `${n * -.16}s` }} />)}</div>}
+        </div>
+        <div className="nv-transport">
+          <div className="nv-seek-row">
+            <span>{formatTime(clock.current)}</span>
+            <input className="nv-seek" aria-label="Nova playback position" type="range" min="0" max={clock.duration || 1} step=".01"
+              value={Math.min(clock.current, clock.duration || 1)} disabled={failed || !clock.duration} onChange={seek}
+              style={{ "--nv-progress": `${clock.duration ? clock.current / clock.duration * 100 : 0}%` }} />
+            <span>{formatTime(clock.duration)}</span>
+          </div>
+          <div className="nv-tools nv-compact-tools">
+            <button type="button" className="nv-control nv-play" disabled={failed} aria-label={playbackActive ? "Pause Nova" : "Play Nova"} onClick={toggle}><AppIcon name={playbackActive ? "pause" : "play"} size={22} /></button>
+            <button type="button" className="nv-control" aria-label={muted ? "Unmute Nova" : "Mute Nova"} aria-pressed={muted} onClick={() => setMuted(v => !v)}><AppIcon name={muted ? "mute" : "volume"} size={20} /></button>
+            <button type="button" className="nv-control" aria-label="Replay Nova clip" disabled={failed} onClick={() => startVideo()}><AppIcon name="refresh" size={20} /></button>
+            <button type="button" className="nv-context-text" onClick={() => { video.current?.pause(); setSession(prev => prev ? { ...prev, play: false } : null); }}>Text only</button>
+          </div>
+        </div>
+      </>}
+      <div className="nv-context-actions">
+        {current.action && <button type="button" className="nv-smart-action" onClick={() => actionNext(current.action)}>{current.action.label}<AppIcon name="next" size={19}/></button>}
+        {!session.play && <button type="button" className="nv-smart-listen" onClick={() => startVideo()}><AppIcon name="play" size={20} /> Play explanation</button>}
+        {!session.play && event === "research-idle" && <>
+          <button type="button" className="nv-context-secondary" onClick={() => begin(dictationAdvice, "manual", true)}><AppIcon name="microphone" size={18} /> Voice input guide</button>
+          <button type="button" className="nv-context-secondary" onClick={() => begin(demoAdvice, "manual", true)}><AppIcon name="play" size={18} /> Watch product demo</button>
+        </>}
+      </div>
+      <label className="nv-auto-setting"><input type="checkbox" checked={autoExplain} onChange={e => setAutoExplain(e.target.checked)} /><span><strong>Play explanations automatically</strong><small>Only for new contextual hints. Browser audio restrictions may apply.</small></span></label>
+    </motion.section>}
   </aside>;
 }

@@ -18,8 +18,9 @@ function SearchBar() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [lastSearch, setLastSearch] = useState(null);
-  useNovaGuide(loading ? 10 : error ? 12 : lastSearch ? (results.length ? 6 : 9) :
-    role !== "general" || freshness !== "any" || limit !== 5 ? 5 : 4);
+  useNovaGuide(loading ? "web-pending" : error === "Please enter at least 3 characters." ? "web-invalid" : error ? "web-error" : lastSearch ? (results.length ? "web-results" : "web-empty") :
+    role !== "general" || freshness !== "any" || limit !== 5 ? "web-filter-idle" : "web-idle",
+    lastSearch ? { results: results.length, filtered: lastSearch.freshness !== "any" } : {});
 
   const handleSearch = async (event) => {
     event.preventDefault();
