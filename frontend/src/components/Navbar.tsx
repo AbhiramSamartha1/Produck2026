@@ -20,7 +20,7 @@ function Navbar() {
 
         <NavLink to="/" className="navbar-logo">
           <span className="navbar-icon"><AppIcon name="shield" size={23} /></span>
-          Proofline
+          Proofline<span className="pl-brand-dot">.</span>
         </NavLink>
 
         <div className="navbar-links">

@@ -62,6 +62,7 @@ function Guide({initial}) {
   function show(id) {
     setTopics(false);
     setFailed(false);
+    setPaused(true);
     if (id === clip && video.current) {
       video.current.currentTime = 0;
       video.current.play().catch(() => {});
@@ -110,60 +111,78 @@ function Guide({initial}) {
     else el.pause();
   }
   return <aside className="nv" aria-label="Nova assistant">
-    <motion.button whileHover={reduced ? {} : {y:-3}} whileTap={reduced ? {} : {scale:.95}} type="button" className="nv-launch" ref={launch} hidden={opened}
+    <motion.button
+      whileHover={reduced ? {} : { y: -3 }}
+      whileTap={reduced ? {} : { y: 2 }}
+      type="button"
+      className="nv-launch"
+      ref={launch}
+      hidden={opened}
       disabled={mic}
-      aria-label={mic ? "Nova paused during dictation" : "Nova · "+guides[cue][1]}
-      onClick={()=>show(cue)}>
-      <img src={root+"portrait.jpg"} alt="" />
-      <span className="nv-orbit" aria-hidden="true">
-        {Array.from({length: 12}, (_, i) => (
-          <i key={i} className="nv-drop" style={{
-            left: 14 + i * 4,
-            "--delay": -(i * 7 % 12) * .3 + "s",
-            "--drift": (i - 5.5) * .75 + "px",
-            "--lift": -(8 + i * 5 % 6) + "px"
-          }} />
-        ))}
-      </span>
+      aria-expanded={opened}
+      aria-label={mic ? "Nova paused during dictation" : "Nova · " + guides[cue][1]}
+      title={"NOVA — " + guides[cue][1]}
+      onClick={() => show(cue)}
+    >
+      <img src={root + "portrait.jpg"} alt="" />
+      <span><strong>NOVA</strong><small>Research guide</small></span>
+      <AppIcon name="sparkle" size={20} />
     </motion.button>
-    {opened && <motion.section ref={panel} initial={reduced ? false : {opacity:0,scale:.72,y:16}}
-      animate={{opacity:1,scale:1,y:0}} transition={{type:"spring",stiffness:340,damping:25}}
-      className="nv-panel" role="dialog" aria-label="Nova guide">
-      <button type="button" className="nv-close" ref={close} aria-label="Close Nova" onClick={dismiss}><AppIcon name="close" size={20} /></button>
-      <span className="nv-aura" aria-hidden="true"/>
-      <span className="nv-sparks" aria-hidden="true"><AppIcon name="sparkle" size={19} /></span>
-      {failed ? <button className="nv-retry" type="button" onClick={()=>setFailed(false)}><AppIcon name="refresh" /> Retry NOVA</button> :
-      <button type="button" className="nv-face" onClick={toggle}
-        title={paused ? "Resume Nova" : "Pause Nova"} aria-label={paused ? "Resume Nova" : "Pause Nova"}>
+    {opened && <motion.section
+      ref={panel}
+      initial={reduced ? false : { opacity: 0, y: 16, scale: .97 }}
+      animate={{ opacity: 1, y: 0, scale: 1 }}
+      transition={{ type: "spring", stiffness: 340, damping: 27 }}
+      className="nv-panel"
+      role="dialog"
+      aria-label="Nova guide"
+    >
+      <header className="nv-header">
+        <div className="nv-header-avatar"><img src={root + "portrait.jpg"} alt="" /></div>
+        <div><strong>NOVA</strong><small>Research guide</small></div>
+        <button type="button" className="nv-close" ref={close} aria-label="Close Nova" onClick={dismiss}><AppIcon name="close" size={22} /></button>
+      </header>
+      <div className="nv-media">
+        {failed ? <div className="nv-media-fallback">
+          <img src={root + "portrait.jpg"} alt="Nova" />
+          <p>Video unavailable. You can still read Nova’s guide below.</p>
+          <button className="nv-retry" type="button" onClick={() => setFailed(false)}><AppIcon name="refresh" /> Retry video</button>
+        </div> :
         <video key={clip} ref={video} autoPlay playsInline muted={muted} disablePictureInPicture
-          aria-hidden="true" poster={root+"portrait.jpg"} tabIndex={-1}
-          src={root+"nova-"+info[0]+"-"+clip+".mp4"}
-          onPlaying={()=>setPaused(false)} onPause={()=>setPaused(true)}
-          onError={()=>setFailed(true)}
-          onEnded={()=>{if (clip===18 || clip===19) show(clip+1);else setPaused(true)}} />
-      </button>}
-      <div className="nv-tools">
-        <span className="nv-wave" data-active={!paused && !failed && !muted} aria-hidden="true">
-          {[5,10,16,8,13,6,11,5,8].map((h,i)=><i key={i} style={{height:h,animationDelay:(-i*.14)+"s"}}/>)}
-        </span>
-        <button type="button" aria-label={muted ? "Unmute Nova" : "Mute Nova"}
-          title={muted ? "Unmute" : "Mute"} onClick={()=>setMuted(!muted)}>
-          <AppIcon name={muted ? "mute" : "volume"} size={17} />
-        </button>
-        <button type="button" className="nv-topics" ref={trigger} aria-expanded={topics}
-          aria-label="Nova topics" title="Choose a topic" onClick={()=>setTopics(v=>!v)}>
-          Nova <AppIcon name="chevronUp" size={14} />
-        </button>
-        <button type="button" aria-label={"Next · "+guides[next[clip]][1]} title={guides[next[clip]][1]} onClick={()=>show(next[clip])}><AppIcon name="next" size={18} /></button>
+          aria-label={info[1]} poster={root + "portrait.jpg"}
+          src={root + "nova-" + info[0] + "-" + clip + ".mp4"}
+          onPlaying={() => setPaused(false)} onPause={() => setPaused(true)}
+          onError={() => { setFailed(true); setPaused(true); }}
+          onEnded={() => { if (clip === 18 || clip === 19) show(clip + 1); else setPaused(true); }} />}
       </div>
-      {topics && <motion.div className="nv-list" initial={reduced ? false : {opacity:0,y:6}}
-        animate={{opacity:1,y:0}} role="group" aria-label="Guide topics">
-        <strong>Explore with NOVA</strong>
-        <button type="button" onClick={()=>{show(cue);trigger.current?.focus()}}>Here · {guides[cue][1]}</button>
-        <button type="button" className="nv-demo" onClick={()=>{show(18);trigger.current?.focus()}}><AppIcon name="play" size={16} /> Start the demo</button>
-        <div>{Object.entries(guides).map(([id,g])=>
-          <button key={id} type="button" aria-current={Number(id)===clip ? "true" : undefined}
-            onClick={()=>{show(Number(id));trigger.current?.focus()}}>{g[1]}</button>)}</div>
+      <div className="nv-caption" aria-live="polite">
+        <h3>{info[1]}</h3>
+        <p>{info[2]}</p>
+      </div>
+      <div className="nv-tools">
+        <button type="button" className="nv-control" disabled={failed} aria-label={paused ? "Play Nova" : "Pause Nova"} onClick={toggle}>
+          <AppIcon name={paused ? "play" : "pause"} size={20} />
+        </button>
+        <button type="button" className="nv-control" aria-label={muted ? "Unmute Nova" : "Mute Nova"} onClick={() => setMuted(!muted)}>
+          <AppIcon name={muted ? "mute" : "volume"} size={20} />
+        </button>
+        <button type="button" className="nv-topics" ref={trigger} aria-expanded={topics} aria-controls="nova-topics" aria-label="Nova topics" onClick={() => setTopics(v => !v)}>
+          <AppIcon name="list" size={18} /> Topics <AppIcon name={topics ? "chevronUp" : "down"} size={15} />
+        </button>
+        <button type="button" className="nv-next" aria-label={"Next · " + guides[next[clip]][1]} title={guides[next[clip]][1]} onClick={() => show(next[clip])}>
+          <AppIcon name="next" size={20} />
+        </button>
+      </div>
+      {topics && <motion.div id="nova-topics" className="nv-list"
+        initial={reduced ? false : { opacity: 0, y: 5 }}
+        animate={{ opacity: 1, y: 0 }}
+        role="group" aria-label="Guide topics">
+        <button type="button" className="nv-demo" onClick={() => { show(18); trigger.current?.focus(); }}><AppIcon name="play" size={17} /> Watch the demo</button>
+        <div className="nv-topic-scroll">{Object.entries(guides).map(([id,g]) =>
+          <button key={id} type="button" aria-current={Number(id) === clip ? "true" : undefined}
+            onClick={() => { show(Number(id)); trigger.current?.focus(); }}>
+            <AppIcon name={Number(id) === clip ? "check" : "next"} size={16} /> {g[1]}
+          </button>)}</div>
       </motion.div>}
     </motion.section>}
   </aside>;

@@ -87,7 +87,7 @@ function AIAnswer({ answer }) {
         </span>
 
         <span className="ai-verified-badge">
-          <AppIcon name="shield" size={16} /> {answer.citations_checked} citations checked
+          <AppIcon name="shield" size={16} /> {answer.citations_checked} {answer.citations_checked === 1 ? "citation" : "citations"} checked
         </span>
 
       </div>

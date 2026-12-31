@@ -1,12 +1,11 @@
 import AppIcon from "./AppIcon";
+import { API_URL } from "../api";
+import EditorialHero from "./EditorialHero";
 import { useNovaGuide } from "./Nova";
 import DeleteConfirm from "./DeleteConfirm";
 import { Link } from "react-router-dom";
 import React, { useEffect, useState } from "react";
 import "./SavedSources.css";
-
-const API_URL =
-  import.meta.env.VITE_API_URL || "http://127.0.0.1:8000";
 
 function SavedSources() {
   const [sources, setSources] = useState([]);
@@ -132,20 +131,11 @@ function SavedSources() {
 
         
 
-        <header className="library-header">
-          <div>
-            <h1>Saved Sources</h1>
-            <p>Manage your research and collected evidence.</p>
-          </div>
-
-          <button
-            className="library-refresh"
-            onClick={fetchSources}
-            disabled={loading || deleting !== null}
-          >
-            <AppIcon name={loading ? "loading" : "refresh"} className={loading ? "pl-spin" : ""} /> {loading ? "Refreshing..." : "Refresh"}
+        <EditorialHero kind="library" eyebrow="Personal evidence library" title={<>Your research.<br /><span className="pl-highlight">All the receipts.</span></>} description="Manage, revisit and search the sources you collected." action={
+          <button className="library-refresh" onClick={fetchSources} disabled={loading || deleting !== null}>
+            <AppIcon name={loading ? "loading" : "refresh"} className={loading ? "pl-spin" : ""} /> {loading ? "Refreshing..." : "Refresh sources"}
           </button>
-        </header>
+        } />
 
         <section className="library-stats">
 

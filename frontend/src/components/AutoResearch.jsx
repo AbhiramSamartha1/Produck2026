@@ -1,4 +1,7 @@
 import AppIcon from "./AppIcon";
+import { API_URL } from "../api";
+import EditorialHero from "./EditorialHero";
+import { Link } from "react-router-dom";
 import { useNovaGuide } from "./Nova";
 import React, { useState } from "react";
 import SearchResultCard from "./SearchResultCard";
@@ -8,9 +11,6 @@ import "./AutoResearch.css";
 import { useLocation, useNavigate } from "react-router-dom";
 import VoiceInput from "./VoiceInput";
 import { History, Report, useHistoryStore } from "./ResearchTools";
-
-const API_URL =
-  import.meta.env.VITE_API_URL || "http://127.0.0.1:8000";
 
 function AutoResearch() {
   const store = useHistoryStore();
@@ -81,6 +81,7 @@ function AutoResearch() {
 
       setSnapshot(false);
       setResearch(store.record(data));
+      requestAnimationFrame(() => document.querySelector(".research-output")?.scrollIntoView({ block: "start", behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth" }));
 
     } catch (err) {
       setError(err.message);
@@ -94,30 +95,22 @@ function AutoResearch() {
 
       <div className="research-container">
 
-        <header className="research-intro">
-          <div className="research-badge">
-            <AppIcon name="sparkle" size={15} /> Powered by Produck
-          </div>
-
-          <h1>
-            Research with confidence.
-            <br />
-            <span>Follow the evidence.</span>
-          </h1>
-
-          <p>
-            Ask a question. Proofline searches your library, discovers new sources and builds an answer you can verify.
-          </p>
-        </header>
+        <EditorialHero
+          kind="research"
+          eyebrow="AI research · powered by Produck"
+          title={<>Ask anything.<br /><span className="pl-highlight">Prove everything.</span></>}
+          description="Skip the guesswork. Discover sources, collect exact evidence, and get an AI answer you can actually verify."
+        />
 
         <form
           className="research-form"
           onSubmit={handleResearch}
         >
 
-          <label htmlFor="research-question">
-            What would you like to know?
-          </label>
+          <div className="pl-form-title">
+            <span className="pl-form-symbol"><AppIcon name="search" size={23} /></span>
+            <label htmlFor="research-question">What would you like to know?</label>
+          </div>
 
           <div className="research-input-row">
 
@@ -145,6 +138,16 @@ function AutoResearch() {
 
           </div>
 
+          <div className="pl-example-row">
+            <span>Try a question</span>
+            {["How do vector databases work?", "What is retrieval-augmented generation?", "How does passkey authentication work?"].map(example => (
+              <button type="button" key={example} disabled={loading || speaking} onClick={() => {
+                setQuestion(example);
+                document.getElementById("research-question")?.focus();
+              }}><AppIcon name="next" size={14} /> {example}</button>
+            ))}
+          </div>
+          <div className="pl-research-options">
           <label className="research-toggle">
             <input
               type="checkbox"
@@ -153,8 +156,7 @@ function AutoResearch() {
               onChange={(e) => setAllowWeb(e.target.checked)}
             />
 
-            Search the web through Produck when saved
-            evidence is insufficient
+            <AppIcon name="globe" size={18} /> Search the web when saved evidence is insufficient
           </label>
 
           {allowWeb && (
@@ -165,11 +167,12 @@ function AutoResearch() {
                 disabled={loading}
                 onChange={(e) => setAutoExtract(e.target.checked)}
               />
-              Automatically extract and save up to 3 web sources
+              <AppIcon name="database" size={18} /> Automatically extract and save up to 3 web sources
             </label>
           )}
 
-          <p className="research-privacy"><AppIcon name="info" size={15} /> Answers are generated in English; source quotations remain unchanged.</p>
+          </div>
+          <p className="research-privacy"><AppIcon name="info" size={15} /> Answers are generated in English; exact source quotations remain unchanged.</p>
           {allowWeb && (
             <p className="research-privacy">
               <AppIcon name="info" size={15} /> Your question may be sent to Tavily through Produck.
@@ -178,6 +181,23 @@ function AutoResearch() {
 
         </form>
         <History store={store} restore={restore} disabled={loading || speaking} />
+        {!research && !loading && !error && <nav className="pl-workflow-links" aria-label="Research tools">
+          <Link to="/search" className="pl-workflow-card pl-workflow-search">
+            <span className="pl-workflow-icon"><AppIcon name="globe" size={25} /></span>
+            <span><strong>Explore the web</strong><small>Find and inspect new sources.</small></span>
+            <AppIcon name="external" size={21} />
+          </Link>
+          <Link to="/evidence" className="pl-workflow-card pl-workflow-evidence">
+            <span className="pl-workflow-icon"><AppIcon name="shield" size={25} /></span>
+            <span><strong>Find evidence</strong><small>Search your indexed passages.</small></span>
+            <AppIcon name="external" size={21} />
+          </Link>
+          <Link to="/saved-sources" className="pl-workflow-card pl-workflow-library">
+            <span className="pl-workflow-icon"><AppIcon name="book" size={25} /></span>
+            <span><strong>Your library</strong><small>Manage the sources you collected.</small></span>
+            <AppIcon name="external" size={21} />
+          </Link>
+        </nav>}
 
         {loading && (
           <div className="research-loading" role="status">
@@ -255,7 +275,7 @@ function AutoResearch() {
                       <strong>{source.title}</strong>
                       <p>
                         {source.extract_chars.toLocaleString("en-US")} characters
-                        · {source.passage_count} matching passages
+                        · {source.passage_count} matching {source.passage_count === 1 ? "passage" : "passages"}
                       </p>
                     </div>
 

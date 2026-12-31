@@ -1,12 +1,11 @@
 import AppIcon from "./AppIcon";
+import { API_URL } from "../api";
+import EditorialHero from "./EditorialHero";
 import { useNovaGuide } from "./Nova";
 import React, { useState } from "react";
 import SearchResultCard from "./SearchResultCard";
 import SearchFilters from "./SearchFilters";
 import "./SearchBar.css";
-
-const API_URL =
-  import.meta.env.VITE_API_URL || "http://127.0.0.1:8000";
 
 function SearchBar() {
   const [query, setQuery] = useState("");
@@ -83,10 +82,7 @@ function SearchBar() {
 
         
 
-        <header className="search-header">
-          <h1>Explore the <span>web.</span></h1>
-          <p>Find sources, narrow your research, and inspect the passages that matter.</p>
-        </header>
+        <EditorialHero kind="search" eyebrow="Web discovery" title={<>Find the signal.<br /><span className="pl-highlight">Lose the noise.</span></>} description="Explore the web, filter by role and publication date, then inspect the passages that matter." />
 
         <form
           className="search-form"

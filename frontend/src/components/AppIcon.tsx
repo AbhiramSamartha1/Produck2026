@@ -27,5 +27,5 @@ export type AppIconName = keyof typeof icons;
 export default function AppIcon({ name, size = 18, className = "" }: {
   name: AppIconName; size?: number; className?: string;
 }) {
-  return <HugeiconsIcon icon={icons[name]} size={size} className={`pl-icon ${className}`.trim()} aria-hidden="true" />;
+  return <HugeiconsIcon icon={icons[name]} size={size} strokeWidth={2} className={`pl-icon ${className}`.trim()} aria-hidden="true" />;
 }
