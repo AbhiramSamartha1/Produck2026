@@ -1,0 +1,25 @@
+GetIllustrations Free Sample License
+
+Copyright (c) GetIllustrations (Vectopus FZ-LLC), https://getillustrations.com
+
+The vector assets in this repository are provided free of charge.
+
+You are granted a worldwide, royalty-free, non-exclusive license to use, copy,
+modify and embed these assets in personal and commercial projects, including
+websites, apps, presentations, marketing materials and client work.
+
+- No attribution is required (though a link to https://getillustrations.com is
+  always appreciated).
+- You may recolour, resize and adapt the assets freely.
+
+You may NOT resell or redistribute the raw asset files as a standalone icon or
+illustration pack (i.e. don't repackage and sell the files themselves).
+
+These free samples are a small subset of the full GetIllustrations library.
+The wider premium and free catalog is available at https://getillustrations.com
+under its own license: https://getillustrations.com/license
+
+THE ASSETS ARE PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.
+
+Sources: https://github.com/RamyWafaa/getillustrations-free-samples/tree/main/illustration-packs/zanzi
+search.svg, evidence.svg and library.svg are palette-adapted Zanzi free samples.

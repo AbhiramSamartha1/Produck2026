@@ -1,9 +1,8 @@
 import AppIcon from "./AppIcon";
+import { API_URL } from "../api";
 import { useNovaGuide } from "./Nova";
 import React, { useState } from "react";
 import "./CitationViewer.css";
-
-const API_URL = import.meta.env.VITE_API_URL || "http://127.0.0.1:8000";
 
 function CitationViewer({ url, citationId }) {
   const [citation, setCitation] = useState(null);

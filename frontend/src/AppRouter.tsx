@@ -15,6 +15,8 @@ import AutoResearch from "./components/AutoResearch";
 import Navbar from "./components/Navbar";
 import SearchBar from "./components/SearchBar";
 import SavedSources from "./components/SavedSources";
+import BackendStatus from "./components/BackendStatus";
+import WorkspaceFooter from "./components/WorkspaceFooter";
 
 function NotFound() {
   return (
@@ -35,7 +37,7 @@ function AnimatedRoutes() {
     <motion.div
       className="pl-route"
       key={pathname}
-      initial={reduceMotion ? false : { opacity: 0, y: 8 }}
+      initial={reduceMotion ? false : { opacity: 1, y: 6 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: reduceMotion ? 0 : 0.35, ease: [0.16, 1, 0.3, 1] }}
     >
@@ -57,7 +59,7 @@ function AnimatedRoutes() {
 
         <Route
           path="/backend-status"
-          element={<Navigate to="/" replace />}
+          element={<BackendStatus />}
         />
 
         <Route
@@ -72,7 +74,7 @@ function AnimatedRoutes() {
 
         <Route
           path="/backend-status.html"
-          element={<Navigate to="/" replace />}
+          element={<Navigate to="/backend-status" replace />}
         />
 
         <Route path="*" element={<NotFound />} />
@@ -89,6 +91,7 @@ function AppRouter() {
         <Navbar />
         <Nova />
         <AnimatedRoutes />
+        <WorkspaceFooter />
       </MotionConfig>
     </BrowserRouter>
   );

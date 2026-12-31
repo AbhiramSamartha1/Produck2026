@@ -1,4 +1,5 @@
 import AppIcon from "./AppIcon";
+import { API_URL } from "../api";
 import { useNovaGuide } from "./Nova";
 import React, { useEffect, useState } from "react";
 
@@ -12,7 +13,7 @@ function BackendStatus() {
 
     try {
       const response = await fetch(
-        (import.meta.env.VITE_API_URL || "http://127.0.0.1:8000") + "/health"
+        API_URL + "/health"
       );
 
       if (!response.ok) {

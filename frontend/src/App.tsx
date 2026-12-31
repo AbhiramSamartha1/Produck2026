@@ -1,4 +1,7 @@
 import AppIcon from "./components/AppIcon";
+import { API_URL } from "./api";
+import EditorialHero from "./components/EditorialHero";
+import { Link } from "react-router-dom";
 import { useNovaGuide } from "./components/Nova";
 import { FormEvent, useState } from 'react'
 
@@ -20,8 +23,6 @@ type Answer = {
   evidence: Evidence[]
   warnings: string[]
 }
-
-const API_URL = import.meta.env.VITE_API_URL ?? 'http://localhost:8000'
 
 export default function App() {
   const [question, setQuestion] = useState('')
@@ -58,11 +59,7 @@ export default function App() {
     <main className="shell">
       
 
-      <section className="intro">
-        <p className="kicker">Search with receipts</p>
-        <h1>Find the answer.<br /><span>Keep the evidence.</span></h1>
-        <p className="lede">Ask across your indexed sources. Proofline brings back the passage, its source, and how fresh it is.</p>
-      </section>
+      <EditorialHero kind="evidence" eyebrow="Citation-backed research" title={<>Find the answer.<br /><span className="pl-highlight">Keep the evidence.</span></>} description="Ask across your indexed sources. See the exact passage, its origin, its freshness and relevance." />
 
       <form className="search-box" onSubmit={search}>
         <label htmlFor="question">What do you need to know?</label>
@@ -74,10 +71,10 @@ export default function App() {
       </form>
 
       {error && <p className="notice error" role="alert">{error}</p>}
-      {!answer && !error && <section className="empty"><div className="empty-symbol"><AppIcon name="book" size={24} /></div><div><h2>Your evidence will show up here</h2><p>Add a source through the REST API, then ask a question about it.</p></div></section>}
+      {!answer && !error && <section className="empty"><div className="empty-symbol"><AppIcon name="book" size={24} /></div><div><h2>Your evidence will show up here</h2><p>Find and inspect a web source first, then ask a question about your library.</p><Link className="pl-empty-link" to="/search">Discover sources <AppIcon name="next" size={16} /></Link></div></section>}
 
       {answer && <section className="results" aria-live="polite">
-        <div className="result-heading"><div><p className="kicker">Evidence report</p><h2>{answer.question}</h2></div><span className="result-count">{answer.evidence.length} passages</span></div>
+        <div className="result-heading"><div><p className="kicker">Evidence report</p><h2>{answer.question}</h2></div><span className="result-count">{answer.evidence.length} {answer.evidence.length === 1 ? "passage" : "passages"}</span></div>
         <p className="summary">{answer.summary}</p>
         {answer.warnings.map((warning) => <p className="notice" key={warning}><AppIcon name="alert" size={16} /> {warning}</p>)}
         <div className="evidence-list">
@@ -88,7 +85,7 @@ export default function App() {
           </article>)}
         </div>
       </section>}
-      <footer>Proofline <span>·</span> Evidence library</footer>
+
     </main>
   )
 }

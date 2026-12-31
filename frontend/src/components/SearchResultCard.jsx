@@ -1,10 +1,9 @@
 import AppIcon from "./AppIcon";
+import { API_URL } from "../api";
 import { useNovaGuide } from "./Nova";
 import React, { useState } from "react";
 import "./SearchResultCard.css";
 import CitationViewer from "./CitationViewer";
-
-const API_URL = import.meta.env.VITE_API_URL || "http://127.0.0.1:8000";
 
 function SearchResultCard({ result, index }) {
   const [inspection, setInspection] = useState(null);
@@ -143,7 +142,7 @@ function SearchResultCard({ result, index }) {
           <div className="extraction-heading">
             <h4><AppIcon name="document" /> Extracted evidence</h4>
             <span className="passage-count">
-              {inspection.evidence.length} passages
+              {inspection.evidence.length} {inspection.evidence.length === 1 ? "passage" : "passages"}
             </span>
           </div>
 
