@@ -1,9 +1,11 @@
 import AppIcon from "./AppIcon";
+import QuackLoader, { QuackMark } from "./QuackLoader";
 import { API_URL } from "../api";
 import { useNovaGuide } from "./Nova";
 import React, { useState } from "react";
 import "./SearchResultCard.css";
 import CitationViewer from "./CitationViewer";
+import { ScrollReveal, safeSourceUrl, SourceDomain, EvidenceMetadata, EvidenceNotes, formatPreview } from "./ResultPresentation";
 
 function SearchResultCard({ result, index }) {
   const [inspection, setInspection] = useState(null);
@@ -61,39 +63,23 @@ function SearchResultCard({ result, index }) {
     }
   };
 
-  const safeUrl = /^https?:\/\//i.test(result.url || "")
-    ? result.url
-    : null;
+  const safeUrl = safeSourceUrl(result.url);
+  const preview = formatPreview(result.snippet, result.title);
 
   return (
-    <article className="source-card">
-
+    <ScrollReveal className="source-card pl-result-card">
       <div className="source-header">
-        <span className="source-rank">
-          {index + 1}
-        </span>
-
+        <span className="source-rank" aria-label={`Result ${index + 1}`}>{index + 1}</span>
         <div className="source-info">
-          <h3>
-            <a
-              href={safeUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              {result.title || result.url}
-            </a>
-          </h3>
-
-          {result.date_hint && <small>Source date · <time dateTime={result.date_hint}>{result.date_hint}</time></small>}
-          <div className="source-link">
-            {result.url}
+          <div className="pl-source-topline">
+            <SourceDomain url={result.url} />
+            {result.date_hint && <span className="pl-source-date"><AppIcon name="calendar" size={15}/><time dateTime={result.date_hint}>{result.date_hint}</time></span>}
           </div>
+          <h3>{safeUrl ? <a href={safeUrl} target="_blank" rel="noopener noreferrer">{result.title || result.url}</a> : (result.title || result.url || "Untitled source")}</h3>
+          {safeUrl && <a className="source-link" href={safeUrl} title={safeUrl} target="_blank" rel="noopener noreferrer">{safeUrl}</a>}
         </div>
       </div>
-
-      <p className="source-description">
-        {result.snippet}
-      </p>
+      {preview && <div className="source-description"><p>{preview}</p></div>}
 
       <div className="source-actions">
         <button
@@ -102,7 +88,7 @@ function SearchResultCard({ result, index }) {
           disabled={loading}
           aria-expanded={expanded}
         >
-          <AppIcon name={loading ? "loading" : "document"} className={loading ? "pl-spin" : ""} /> {loading
+          {loading ? <QuackMark /> : <AppIcon name="document" />} {loading
             ? "Extracting evidence..."
             : inspection && expanded
             ? "Hide Evidence"
@@ -124,10 +110,7 @@ function SearchResultCard({ result, index }) {
       </div>
 
       {loading && (
-        <div className="extraction-loader" role="status">
-          <AppIcon name="loading" size={22} className="pl-spin" />
-          Reading source and extracting passages...
-        </div>
+        <QuackLoader compact title="Digging into the details…" detail="Reading this source and extracting matching passages." />
       )}
 
       {error && (
@@ -155,53 +138,28 @@ function SearchResultCard({ result, index }) {
           )}
 
           {inspection.evidence.map((item) => (
-            <div
+            <ScrollReveal as="div"
               className="passage-card"
               key={item.citation_id}
             >
-              <div className="passage-header">
-                <span className="citation-badge">
-                  {item.citation_id}
-                </span>
-
-                {item.freshness && (
-                  <span className="freshness-badge">
-                    {item.freshness.replaceAll("_", " ")}
-                  </span>
-                )}
-              </div>
-
-              <blockquote>
-                {item.passage}
-              </blockquote>
-
-              <div className="passage-position">
-                Characters {item.start_char} – {item.end_char}
-              </div>
+              <EvidenceMetadata id={item.citation_id} freshness={item.freshness} start={item.start_char} end={item.end_char} />
+              <p className="pl-quote-label">Exact source quotation</p>
+              <blockquote>{item.passage}</blockquote>
 
               <CitationViewer
                 url={inspection.url}
                 citationId={item.citation_id}
               />
 
-              {item.warnings?.map((warning, i) => (
-                <p className="extraction-warning" key={i}>
-                  <AppIcon name="alert" size={16} /> {warning}
-                </p>
-              ))}
-            </div>
+              <EvidenceNotes warnings={item.warnings} />
+            </ScrollReveal>
           ))}
-
-          {inspection.warnings?.map((warning, i) => (
-            <div className="extraction-warning" key={i}>
-              <AppIcon name="alert" size={16} /> {warning}
-            </div>
-          ))}
+          <EvidenceNotes warnings={inspection.warnings} title="Source limitations" />
 
         </section>
       )}
 
-    </article>
+    </ScrollReveal>
   );
 }
 

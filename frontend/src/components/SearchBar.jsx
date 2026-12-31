@@ -1,4 +1,5 @@
 import AppIcon from "./AppIcon";
+import QuackLoader, { QuackMark } from "./QuackLoader";
 import { API_URL } from "../api";
 import EditorialHero from "./EditorialHero";
 import { useNovaGuide } from "./Nova";
@@ -105,7 +106,7 @@ function SearchBar() {
             type="submit"
             disabled={loading || query.trim().length < 3}
           >
-            <AppIcon name={loading ? "loading" : "search"} className={loading ? "pl-spin" : ""} /> {loading ? "Searching..." : "Search"}
+            {loading ? <QuackMark /> : <AppIcon name="search" />} {loading ? "Searching..." : "Search"}
           </button>
 
         </form>
@@ -121,10 +122,7 @@ function SearchBar() {
         />
 
         {loading && (
-          <div className="search-loading" role="status">
-            <AppIcon name="loading" size={25} className="pl-spin" />
-            Searching the web...
-          </div>
+          <QuackLoader title="On the trail of great sources…" detail="Searching the web using your selected filters." />
         )}
 
         {error && (

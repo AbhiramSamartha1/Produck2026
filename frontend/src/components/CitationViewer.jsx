@@ -1,4 +1,5 @@
 import AppIcon from "./AppIcon";
+import QuackLoader, { QuackMark } from "./QuackLoader";
 import { API_URL } from "../api";
 import { useNovaGuide } from "./Nova";
 import React, { useState } from "react";
@@ -83,12 +84,14 @@ function CitationViewer({ url, citationId }) {
         disabled={loading}
         aria-expanded={expanded}
       >
-        <AppIcon name={loading ? "loading" : "shield"} className={loading ? "pl-spin" : ""} /> {loading
+        {loading ? <QuackMark /> : <AppIcon name="shield" />} {loading
           ? "Verifying..."
           : expanded
           ? "Hide Citation"
           : "Verify Citation"}
       </button>
+
+      {loading && <QuackLoader compact title="Checking the exact quotation…" detail="Comparing the passage with the saved source." />}
 
       {error && (
         <div className="citation-error" role="alert">

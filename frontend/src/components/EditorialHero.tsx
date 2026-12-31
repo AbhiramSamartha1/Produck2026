@@ -1,19 +1,30 @@
-import { useRef, type PointerEvent, type ReactNode } from "react";
+import { useEffect, useRef, useState, type PointerEvent, type ReactNode } from "react";
 import { motion, useMotionValue, useSpring, useReducedMotion } from "motion/react";
 import AppIcon from "./AppIcon";
 
 type ArtKind = "research" | "search" | "evidence" | "library";
-const art: Record<ArtKind, { file: string; alt: string }> = {
-  research: { file: "research-duck.webp", alt: "A sculptural yellow duck inspecting evidence with a magnifying glass" },
-  search: { file: "search.svg", alt: "Illustrated researchers examining information with a magnifying glass" },
-  evidence: { file: "evidence.svg", alt: "An illustration of people reviewing a document and its checkmark" },
-  library: { file: "library.svg", alt: "Illustrated researchers organising a digital archive" },
+const art: Record<ArtKind, { file: string; fallback: string; alt: string }> = {
+  research: { file: "research-duck.webp", fallback: "search.svg", alt: "A sculptural yellow duck inspecting evidence with a magnifying glass" },
+  search: { file: "search-3d.webp", fallback: "search.svg", alt: "Illustrated researchers examining information with a magnifying glass" },
+  evidence: { file: "evidence-3d.webp", fallback: "evidence.svg", alt: "An illustration of people reviewing a document and its checkmark" },
+  library: { file: "library-3d.webp", fallback: "library.svg", alt: "Illustrated researchers organising a digital archive" },
 };
 
 /** Relative CSS 3D layers, with one spring value per axis and a static poster fallback. */
 function TiltArtwork({ kind }: { kind: ArtKind }) {
   const reduced = useReducedMotion();
   const surface = useRef<HTMLDivElement>(null);
+  const [visible,setVisible] = useState(true);
+  const [active,setActive] = useState(!document.hidden);
+  useEffect(() => {
+    const element = surface.current;
+    const observer = element && typeof IntersectionObserver !== "undefined"
+      ? new IntersectionObserver(([entry]) => setVisible(entry.isIntersecting), { rootMargin: "80px" }) : null;
+    if (element) observer?.observe(element);
+    const visibility = () => setActive(!document.hidden);
+    document.addEventListener("visibilitychange", visibility);
+    return () => { observer?.disconnect(); document.removeEventListener("visibilitychange", visibility); };
+  }, []);
   const x = useMotionValue(0);
   const y = useMotionValue(0);
   const rotateX = useSpring(x, { stiffness: 140, damping: 24, mass: 0.7 });
@@ -22,16 +33,18 @@ function TiltArtwork({ kind }: { kind: ArtKind }) {
   function aim(event: PointerEvent<HTMLDivElement>) {
     if (reduced || event.pointerType !== "mouse" || !surface.current) return;
     const rect = surface.current.getBoundingClientRect();
-    x.set(((event.clientY - rect.top) / rect.height - 0.5) * -10);
-    y.set(((event.clientX - rect.left) / rect.width - 0.5) * 13);
+    x.set(((event.clientY - rect.top) / rect.height - 0.5) * -15);
+    y.set(((event.clientX - rect.left) / rect.width - 0.5) * 19);
   }
   function reset() { x.set(0); y.set(0); }
   const base = import.meta.env.BASE_URL + "illustrations/";
   return (
-    <div className={`pl-art pl-art-${kind}`} ref={surface} onPointerMove={aim} onPointerLeave={reset}>
+    <div className={`pl-art pl-art-${kind}`} ref={surface} data-animate={!reduced && visible && active ? "true" : "false"} onPointerMove={aim} onPointerLeave={reset}>
       <motion.div className="pl-art-stage" style={reduced ? {} : { rotateX, rotateY }}>
         <span aria-hidden="true" className="pl-art-ring" />
         <span aria-hidden="true" className="pl-art-orbit" />
+        <span aria-hidden="true" className="pl-art-orbit-secondary" />
+        <span aria-hidden="true" className="pl-art-floor" />
         <img
           className="pl-art-image"
           src={base + art[kind].file}
@@ -40,10 +53,10 @@ function TiltArtwork({ kind }: { kind: ArtKind }) {
           height={1000}
           fetchPriority={kind === "research" ? "high" : "auto"}
           draggable={false}
-          onError={kind === "research" ? (event) => {
+          onError={(event) => {
             const element = event.currentTarget;
-            if (!element.src.endsWith("search.svg")) element.src = base + "search.svg";
-          } : undefined}
+            if (!element.src.endsWith(art[kind].fallback)) element.src = base + art[kind].fallback;
+          }}
         />
         <span className="pl-art-spark" aria-hidden="true"><AppIcon name="sparkle" size={32} /></span>
         <span className="pl-art-stamp" aria-hidden="true">
