@@ -9,6 +9,12 @@ x-backend: &backend
 x-local-url: &local-url postgresql://postgres:postgres@postgres:5432/proofline
 
 services:
+  ollama:
+    image: ollama/ollama:latest
+    volumes:
+      - proofline-ollama:/root/.ollama
+    restart: unless-stopped
+
   postgres:
     image: postgres:16
     environment:
@@ -49,4 +55,5 @@ services:
         condition: service_completed_successfully
 
 volumes:
+  proofline-ollama:
   proofline-postgres:

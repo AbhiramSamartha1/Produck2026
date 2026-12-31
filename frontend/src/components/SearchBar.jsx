@@ -1,0 +1,189 @@
+import { useNovaGuide } from "./Nova";
+import React, { useState } from "react";
+import SearchResultCard from "./SearchResultCard";
+import SearchFilters from "./SearchFilters";
+import "./SearchBar.css";
+
+const API_URL =
+  import.meta.env.VITE_API_URL || "http://127.0.0.1:8000";
+
+function SearchBar() {
+  const [query, setQuery] = useState("");
+  const [role, setRole] = useState("general");
+  const [freshness, setFreshness] = useState("any");
+  const [limit, setLimit] = useState(5);
+
+  const [results, setResults] = useState([]);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
+  const [lastSearch, setLastSearch] = useState(null);
+  useNovaGuide(loading ? 10 : error ? 12 : lastSearch ? (results.length ? 6 : 9) :
+    role !== "general" || freshness !== "any" || limit !== 5 ? 5 : 4);
+
+  const handleSearch = async (event) => {
+    event.preventDefault();
+
+    if (loading) return;
+
+    if (query.trim().length < 3) {
+      setError("Please enter at least 3 characters.");
+      return;
+    }
+
+    const requestBody = {
+      query: query.trim(),
+      role,
+      freshness,
+      limit
+    };
+
+    setLoading(true);
+    setError("");
+    setResults([]);
+    setLastSearch(null);
+
+    try {
+      const response = await fetch(`${API_URL}/v1/find`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify(requestBody)
+      });
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(
+          typeof data.detail === "string"
+            ? data.detail
+            : `Search failed (${response.status})`
+        );
+      }
+
+      if (!Array.isArray(data.results)) {
+        throw new Error("Unexpected search response.");
+      }
+
+      setResults(data.results);
+      setLastSearch({ ...requestBody, warnings: data.warnings || [] });
+
+    } catch (err) {
+      setError(err.message || "Unable to connect to backend.");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return (
+    <main className="search-page">
+
+      <div className="search-container">
+
+        
+
+        <header className="search-header">
+          <h1>Proofline</h1>
+          <p>Search the web. Discover evidence.</p>
+        </header>
+
+        <form
+          className="search-form"
+          onSubmit={handleSearch}
+        >
+
+          <input
+            type="search"
+            placeholder="What would you like to research?"
+            aria-label="Search query"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            minLength={3}
+            maxLength={350}
+            disabled={loading}
+            required
+          />
+
+          <button
+            type="submit"
+            disabled={loading || query.trim().length < 3}
+          >
+            {loading ? "Searching..." : "Search"}
+          </button>
+
+        </form>
+
+        <SearchFilters
+          role={role}
+          setRole={setRole}
+          freshness={freshness}
+          setFreshness={setFreshness}
+          limit={limit}
+          setLimit={setLimit}
+          loading={loading}
+        />
+
+        {loading && (
+          <div className="search-loading" role="status">
+            <div className="search-spinner"></div>
+            Searching the web...
+          </div>
+        )}
+
+        {error && (
+          <div className="search-error" role="alert">
+            {error}
+          </div>
+        )}
+
+        {lastSearch && (
+          <section className="search-results">
+
+            <div className="search-result-summary">
+
+              <h2>
+                {results.length} results for
+                {" "}"{lastSearch.query}"
+              </h2>
+
+              <span>
+                {lastSearch.role} ·
+                {" "}{lastSearch.freshness === "any"
+                  ? "Any time"
+                  : `Past ${lastSearch.freshness}`}
+              </span>
+
+            </div>
+
+            {lastSearch.freshness !== "any" && lastSearch.warnings.map((warning, i) => (
+              <p key={i} className="filter-note">{warning}</p>
+            ))}
+
+            {results.length === 0 && (
+              <div className="search-empty">
+                <h3>No results found</h3>
+                <p>
+                  {lastSearch.freshness === "any" ? "Try a broader search or change your filters."
+                    : "No dated matches in this window. Widen the date range or choose Any time."}
+                </p>
+              </div>
+            )}
+
+            {results.map((result, index) => (
+              <SearchResultCard
+                key={`${result.url}-${index}`}
+                result={result}
+                index={index}
+              />
+            ))}
+
+          </section>
+        )}
+
+      </div>
+
+    </main>
+  );
+}
+
+export default SearchBar;

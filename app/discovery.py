@@ -54,7 +54,7 @@ class Candidate(BaseModel):
 
 
 class Discovery(BaseModel):
-    provider: Literal["Produck MCP / Tavily"] = "Produck MCP / Tavily"
+    provider: Literal["Produck MCP / Tavily", "Produck MCP / Serper"] = "Produck MCP / Tavily"
     evidence_status: Literal["unverified"] = "unverified"
     results: list[Candidate]
     excluded: int
@@ -81,8 +81,7 @@ async def find(body: FindRequest):
     today = date.today()
     cutoff = cutoff_for(body.freshness, today)
     query = body.query
-    if cutoff:
-        query += f" published since {cutoff.isoformat()}"
+    filters = {"time_filter": body.freshness} if cutoff else {}
     docs = doc_map(body.query)
     warnings, ranked = [], []
     seen = set()
@@ -127,14 +126,14 @@ async def find(body: FindRequest):
                 provider_position=position, **rating,
             ))
 
-    collect(await request("find", query=query, count=min(10, max(5, body.limit * 2))), "web")
+    collect(await request("find", query=query, count=min(10, max(5, body.limit * 2)), **filters), "web")
     present = {r.official_host for r in ranked if r.score_parts["authority"]}
     missing = [host for host in docs if host not in present][:4]
     if missing:
         # One optional lookup. Preserve the first pass even if the provider can't filter.
         try:
             async with asyncio.timeout(9):
-                extra = await request("find", query=query, count=4, domains=missing)
+                extra = await request("find", query=query, count=4, domains=missing, **filters)
             collect(extra, "documentation", missing)
         except (HTTPException, TimeoutError):
             warnings.append("The documentation lookup was unavailable. Showing web results.")
@@ -154,7 +153,8 @@ async def find(body: FindRequest):
         warnings.append(f"Skipped {date_filtered} results that did not meet the publication date filter.")
     if excluded:
         warnings.append("Some results contained instruction-like text and were excluded.")
-    return Discovery(results=ranked[:body.limit], excluded=excluded, date_filtered=date_filtered,
+    provider = "Produck MCP / Serper" if cutoff else "Produck MCP / Tavily"
+    return Discovery(provider=provider, results=ranked[:body.limit], excluded=excluded, date_filtered=date_filtered,
                      documentation_lookup=bool(missing), warnings=warnings)
 
 

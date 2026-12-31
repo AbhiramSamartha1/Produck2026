@@ -109,7 +109,10 @@ if os.environ.get("RATE_LIMIT_ENABLED", "false").lower() == "true":
         limit=int(os.environ.get("RATE_LIMIT_REQUESTS", "60")),
         window_seconds=int(os.environ.get("RATE_LIMIT_WINDOW_SECONDS", "60")),
     )
+from .ai_routes import router as ai_router
+
 app.include_router(search_router)
+app.include_router(ai_router)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=os.environ.get("CORS_ORIGINS", "http://localhost:5173").split(","),
@@ -421,3 +424,31 @@ def open_passage(body: OpenRequest):
     if row.pop("original") != row["passage"] or INSTRUCTION.search(row["passage"]):
         raise HTTPException(409, "This quote cannot be verified against the saved text.")
     return {**row, "matches_saved_text": True, "freshness": freshness(row["published_at"])}
+
+
+from .auto_research import ResearchRequest, perform_research
+from .auto_extract import extract_research_evidence
+from .evidence_ai import attach_ai_answer
+
+
+@app.post("/v1/research", tags=["Automatic Research"])
+async def automatic_research(body: ResearchRequest):
+    research = await perform_research(
+        body,
+        answer,
+        AnswerRequest
+    )
+
+    research = await extract_research_evidence(
+        body,
+        research,
+        inspect_page,
+        answer,
+        AnswerRequest
+    )
+
+    return await attach_ai_answer(
+        research,
+        open_passage,
+        OpenRequest
+    )

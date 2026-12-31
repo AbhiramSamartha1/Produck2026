@@ -1,6 +1,7 @@
-"""Run the Mac's installed Produck MCP server for two fixed read-only tools."""
+"""Run the locally installed Produck MCP server for two fixed read-only tools."""
 
 import asyncio
+from datetime import datetime, timedelta, timezone
 import ipaddress
 import json
 import os
@@ -17,7 +18,7 @@ from mcp.client.stdio import stdio_client
 from websockets.asyncio.client import connect
 from websockets.exceptions import ConnectionClosed, InvalidMessage, InvalidStatus
 
-BIN = Path.home() / ".produck/bin/produck"
+BIN = Path.home() / ".produck/bin" / ("produck.cmd" if os.name == "nt" else "produck")
 SOCKET = "ws://127.0.0.1:8000/_local/produck"
 SEARCH, EXTRACT = "TAVILY_SEARCH", "TAVILY_EXTRACT"
 
@@ -50,7 +51,7 @@ async def discover(session):
     await session.initialize()
     names = {tool.name for tool in (await session.list_tools()).tools}
     if not {"produck_find_app_tools", "produck_run_app_tool"} <= names:
-        raise Unavailable("Update the Produck plugin on this Mac to enable app tools.")
+        raise Unavailable("Update the Produck plugin on this computer to enable app tools.")
     available = set()
     # A natural-language lookup can return another provider even with an app filter.
     # Ask for the two exact tool names before falling back to descriptive queries.
@@ -67,7 +68,7 @@ async def discover(session):
         if {SEARCH, EXTRACT} <= available:
             return
     missing = ", ".join(sorted({SEARCH, EXTRACT} - available))
-    raise Unavailable(f"Produck discovery did not return {missing}. Retry bash scripts/produck.sh.")
+    raise Unavailable(f"Produck discovery did not return {missing}. Restart the connector.")
 
 
 async def public_host(url):
@@ -87,6 +88,26 @@ async def public_host(url):
         return False
 
 
+def serper_date(value, now):
+    """Normalize dates from structured search metadata only."""
+    if not isinstance(value, str) or len(value) > 80:
+        return None
+    value = value.strip()
+    if value.lower() in ("just now", "today", "yesterday"):
+        return (now.date() - timedelta(days=int(value.lower() == "yesterday"))).isoformat()
+    match = re.fullmatch(r"(\d{1,4}|a|an) (second|minute|hour|day|week)s? ago", value, re.I)
+    if match:
+        count, unit = match.groups()
+        delta = timedelta(**{unit.lower()+"s": int(count) if count.isdigit() else 1})
+        return (now - delta).date().isoformat()
+    for fmt in ("%Y-%m-%d", "%b %d, %Y", "%B %d, %Y", "%d %b %Y", "%d %B %Y"):
+        try:
+            return datetime.strptime(value, fmt).date().isoformat()
+        except ValueError:
+            pass
+    return None
+
+
 async def handle(session, job, candidates):
     query = job.get("query")
     if not isinstance(query, str) or not (1 <= len(query.strip()) <= 400):
@@ -104,6 +125,14 @@ async def handle(session, job, candidates):
                                for d in domains)):
                 return {"status": 422, "error": "Invalid documentation host list."}
             args["include_domains"] = domains
+        window = job.get("time_filter", "any")
+        if window != "any":
+            if window not in ("day", "week", "month", "year"):
+                return {"status": 422, "error": "Invalid publication window."}
+            tool = "SERPER_SEARCH_WEB"
+            if domains:
+                query += " (" + " OR ".join("site:" + d for d in domains) + ")"
+            args = {"query": query, "time_filter": window, "result_count": 10}
     elif job["op"] == "inspect":
         url = job["url"]
         expires, reported_date = candidates.get(url, (0, None))
@@ -118,8 +147,18 @@ async def handle(session, job, candidates):
         return {"status": 400, "error": "Unsupported operation."}
 
     payload = await call(session, "produck_run_app_tool", {"tool": tool, "arguments": args},
-                         timeout=8 if "include_domains" in args else 32)
-    rows = payload.get("results")
+                         timeout=8 if job.get("domains") else 32)
+    if tool == "SERPER_SEARCH_WEB":
+        rows = payload.get("organic_results")
+        if isinstance(rows, list):
+            now = datetime.now(timezone.utc)
+            rows = [{"url": row.get("link"), "title": row.get("title"),
+                     "content": row.get("snippet"),
+                     "published_date": serper_date(row.get("date"), now)}
+                    for row in rows if isinstance(row, dict)]
+        tool = SEARCH
+    else:
+        rows = payload.get("results")
     if not isinstance(rows, list):
         raise Unavailable("No results payload from Produck. Check service access and quota.")
     if tool == SEARCH:
@@ -172,7 +211,7 @@ async def serve(session, token):
         except (ConnectionClosed, InvalidMessage, InvalidStatus, OSError, TimeoutError) as error:
             # Docker can forward the TCP port before Uvicorn can answer a handshake.
             if attempts in (0, 9, 19):
-                print(f"Waiting for the local API ({type(error).__name__}). Retrying…", flush=True)
+                print(f"Waiting for the local API ({type(error).__name__}). Retrying...", flush=True)
         attempts += 1
         await asyncio.sleep(1)
     raise Unavailable("Proofline is unavailable. Check docker compose logs api.")
@@ -180,12 +219,12 @@ async def serve(session, token):
 
 async def main():
     token = secrets.token_urlsafe(32)
-    print("Checking access to Tavily through Produck MCP…", flush=True)
+    print("Checking access to Tavily through Produck MCP...", flush=True)
     async with stdio_client(StdioServerParameters(command=str(BIN), args=["mcp"])) as streams:
         async with ClientSession(*streams) as session:
             async with asyncio.timeout(65):
                 await discover(session)
-            print("Produck found search and extraction. Starting Docker…", flush=True)
+            print("Produck found search and extraction. Starting Docker...", flush=True)
             await asyncio.to_thread(
                 subprocess.run, ["docker", "compose", "up", "-d", "--build", "api"],
                 env={**os.environ, "PROOFLINE_CONNECTOR_TOKEN": token}, check=True,

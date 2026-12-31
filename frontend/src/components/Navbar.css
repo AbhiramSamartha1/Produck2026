@@ -1,0 +1,122 @@
+.main-navbar {
+  width: 100%;
+  background: #f8f7f2;
+  border-bottom: 2px solid #1e2440;
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  font-family: Inter, "Segoe UI", sans-serif;
+}
+
+.navbar-container {
+  max-width: 1200px;
+  min-height: 76px;
+  margin: 0 auto;
+  padding: 12px 32px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+}
+
+.navbar-logo {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 23px;
+  font-weight: 800;
+  color: #1e2440;
+  text-decoration: none;
+  letter-spacing: -1px;
+}
+
+.navbar-icon {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  background: #5e57d9;
+  color: white;
+  border: 2px solid #1e2440;
+  box-shadow: 3px 3px 0 #1e2440;
+  font-size: 18px;
+  font-weight: 800;
+}
+
+.navbar-links {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.nav-item {
+  text-decoration: none;
+  color: #475569;
+  font-size: 14px;
+  font-weight: 600;
+  padding: 11px 16px;
+  border: 2px solid transparent;
+  transition: background 0.2s;
+}
+
+.nav-item:hover {
+  color: #5e57d9;
+  background: #eeecff;
+}
+
+.nav-item.nav-active {
+  background: #5e57d9;
+  color: white;
+  border: 2px solid #1e2440;
+  box-shadow: 3px 3px 0 #1e2440;
+}
+
+.nav-item:focus-visible {
+  outline: 3px solid #f6cb56;
+  outline-offset: 3px;
+}
+
+.route-not-found {
+  text-align: center;
+  padding: 100px 20px;
+}
+
+.route-not-found h1 {
+  color: #5e57d9;
+  font-size: 80px;
+}
+
+.route-not-found p {
+  margin: 24px 0;
+  color: #475569;
+}
+
+.route-home-link {
+  display: inline-block;
+  background: #f6cb56;
+  border: 2px solid #1e2440;
+  padding: 12px 20px;
+  box-shadow: 3px 3px 0 #1e2440;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+@media (max-width: 850px) {
+  .navbar-container {
+    flex-direction: column;
+    align-items: flex-start;
+    padding: 18px 20px;
+    gap: 18px;
+  }
+
+  .navbar-links {
+    width: 100%;
+    gap: 8px;
+  }
+
+  .nav-item {
+    padding: 8px 11px;
+    font-size: 13px;
+  }
+}
