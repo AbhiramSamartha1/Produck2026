@@ -1,3 +1,4 @@
+import { useNovaGuide } from "./Nova";
 import React, { useState } from "react";
 import "./CitationViewer.css";
 
@@ -9,6 +10,7 @@ function CitationViewer({ url, citationId }) {
   const [error, setError] = useState("");
   const [expanded, setExpanded] = useState(false);
   const [copied, setCopied] = useState(false);
+  useNovaGuide(error ? 12 : expanded ? 7 : 0);
 
   const verifyCitation = async () => {
     if (expanded) {

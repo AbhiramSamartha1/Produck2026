@@ -1,3 +1,4 @@
+import { useNovaGuide } from "./components/Nova";
 import { FormEvent, useState } from 'react'
 
 type Evidence = {
@@ -26,6 +27,7 @@ export default function App() {
   const [answer, setAnswer] = useState<Answer | null>(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
+  useNovaGuide(busy ? 10 : error ? 12 : answer ? (answer.evidence.length ? 7 : 9) : 3)
 
   async function search(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()

@@ -1,3 +1,4 @@
+import { useNovaGuide } from "./Nova";
 import React, { useState } from "react";
 import "./SearchResultCard.css";
 import CitationViewer from "./CitationViewer";
@@ -9,6 +10,7 @@ function SearchResultCard({ result, index }) {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [expanded, setExpanded] = useState(false);
+  useNovaGuide(loading ? 10 : error ? 12 : expanded && inspection ? (inspection.evidence.length ? 7 : 9) : 0);
 
   const handleInspect = async () => {
     if (loading) return;
@@ -82,6 +84,7 @@ function SearchResultCard({ result, index }) {
             </a>
           </h3>
 
+          {result.date_hint && <small>Source date · <time dateTime={result.date_hint}>{result.date_hint}</time></small>}
           <div className="source-link">
             {result.url}
           </div>

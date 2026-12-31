@@ -1,3 +1,4 @@
+import { useNovaGuide } from "./Nova";
 import React, { useState } from "react";
 import SearchResultCard from "./SearchResultCard";
 import SearchFilters from "./SearchFilters";
@@ -16,6 +17,8 @@ function SearchBar() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [lastSearch, setLastSearch] = useState(null);
+  useNovaGuide(loading ? 10 : error ? 12 : lastSearch ? (results.length ? 6 : 9) :
+    role !== "general" || freshness !== "any" || limit !== 5 ? 5 : 4);
 
   const handleSearch = async (event) => {
     event.preventDefault();
@@ -63,7 +66,7 @@ function SearchBar() {
       }
 
       setResults(data.results);
-      setLastSearch(requestBody);
+      setLastSearch({ ...requestBody, warnings: data.warnings || [] });
 
     } catch (err) {
       setError(err.message || "Unable to connect to backend.");
@@ -152,11 +155,16 @@ function SearchBar() {
 
             </div>
 
+            {lastSearch.freshness !== "any" && lastSearch.warnings.map((warning, i) => (
+              <p key={i} className="filter-note">{warning}</p>
+            ))}
+
             {results.length === 0 && (
               <div className="search-empty">
                 <h3>No results found</h3>
                 <p>
-                  Try a broader search or change your filters.
+                  {lastSearch.freshness === "any" ? "Try a broader search or change your filters."
+                    : "No dated matches in this window. Widen the date range or choose Any time."}
                 </p>
               </div>
             )}

@@ -1,8 +1,10 @@
+import { useNovaGuide } from "./Nova";
 import React, { useEffect, useState } from "react";
 
 function BackendStatus() {
   const [status, setStatus] = useState("Checking");
   const [service, setService] = useState("");
+  useNovaGuide(status === "Offline" ? 12 : 2);
 
   const checkBackend = async () => {
     setStatus("Checking");

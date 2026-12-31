@@ -1,3 +1,4 @@
+import Nova from "./components/Nova";
 import {
   BrowserRouter,
   Routes,
@@ -11,7 +12,6 @@ import AutoResearch from "./components/AutoResearch";
 import Navbar from "./components/Navbar";
 import SearchBar from "./components/SearchBar";
 import SavedSources from "./components/SavedSources";
-import BackendStatus from "./components/BackendStatus";
 
 function NotFound() {
   return (
@@ -30,6 +30,7 @@ function AppRouter() {
     <BrowserRouter>
 
       <Navbar />
+      <Nova />
 
       <Routes>
 
@@ -49,7 +50,7 @@ function AppRouter() {
 
         <Route
           path="/backend-status"
-          element={<BackendStatus />}
+          element={<Navigate to="/" replace />}
         />
 
         <Route
@@ -64,7 +65,7 @@ function AppRouter() {
 
         <Route
           path="/backend-status.html"
-          element={<Navigate to="/backend-status" replace />}
+          element={<Navigate to="/" replace />}
         />
 
         <Route path="*" element={<NotFound />} />

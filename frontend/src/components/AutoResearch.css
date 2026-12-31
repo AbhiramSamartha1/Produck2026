@@ -324,7 +324,7 @@
   }
 }
 
-/* Bottom-left print button */
+/* Bottom-right print button */
 .research-output > .pl-tools {
   display: flex;
   justify-content: space-between;
@@ -337,8 +337,8 @@
 }
 
 .research-output > .pl-tools button {
-  margin-right: auto;
-  margin-left: 0;
+  margin-left: auto;
+  margin-right: 0;
   font-size: 13px;
   padding: 10px 16px;
   border-radius: 8px;

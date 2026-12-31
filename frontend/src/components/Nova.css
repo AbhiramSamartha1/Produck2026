@@ -1,0 +1,270 @@
+.nv {position:fixed;z-index:120;right:max(20px,env(safe-area-inset-right));bottom:max(20px,env(safe-area-inset-bottom));font:600 13px/1.2 "Segoe UI",sans-serif;color:#242346}
+.nv button,.nv select {cursor:pointer;font:inherit;color:inherit;background:none;border:0;box-shadow:none;margin:0;padding:0}
+.nv :focus-visible {outline:3px solid #897dfb;outline-offset:3px}
+.nv .nv-launch {position:relative;box-sizing:border-box;width:54px;height:62px;padding:5px;
+  border-radius:50% / 59% 59% 41% 41%;
+  background:linear-gradient(145deg,#d9f5ff,#91d6ff);
+  box-shadow:0 4px 12px #397caa30,inset 0 1px 1px #fff}
+.nv .nv-launch img {border-radius:inherit}
+.nv-launch[hidden] {display:none}
+.nv-launch img,.nv-face video {display:block;width:100%;height:100%;object-fit:cover;border-radius:50%;pointer-events:none}
+.nv-panel {position:relative;display:grid;justify-items:center;width:176px}
+.nv .nv-face,.nv .nv-retry {display:block;width:100%;aspect-ratio:1;border-radius:50%;overflow:hidden;background:#ede9ff}
+.nv .nv-close,.nv-tools {display:flex;align-items:center;justify-content:center;background:#fff;box-shadow:0 3px 15px #21154720;border-radius:28px}
+.nv .nv-close {position:absolute;right:0;top:0;width:31px;height:31px;font-size:21px;z-index:1}
+.nv-tools {position:relative;margin-top:-9px;padding:2px 4px}
+.nv-tools button,.nv-topics {height:34px;display:flex;align-items:center;justify-content:center;border-radius:22px}
+.nv-tools button {width:34px;font-size:19px}
+@media screen and (min-width:1000px) and (max-width:1440px){
+  #root:has(.nv-panel) > main {margin-inline:0;width:calc(100% - 210px);max-width:calc(100% - 210px)}
+  #root:has(.nv-panel) > main.shell {padding-inline:26px}
+}
+@media screen and (max-width:999px){
+  .nv {right:14px;bottom:max(16px,env(safe-area-inset-bottom))}
+  .nv-panel {width:138px}
+  .nv .nv-launch {width:46px;height:54px}
+  #root:has(.nv) {padding-bottom:78px}
+  #root:has(.nv-panel) {padding-bottom:205px}
+}
+@media print{.nv{display:none}}
+.nv-panel {isolation:isolate;transform-origin:bottom right}
+.nv-aura {content:"";position:absolute;inset:0 0 auto;aspect-ratio:1;border-radius:50%;background:conic-gradient(#9167ff,#ec7fdf,#ffbf85,#758aff,#9167ff);filter:blur(15px);opacity:.55;z-index:-1;pointer-events:none}
+.nv-sparks {position:absolute;top:5%;left:3%;color:#7851dc;font-size:22px;text-shadow:0 0 8px white;pointer-events:none}
+.nv-sparks i {position:absolute;font:12px sans-serif;top:18px;left:-6px;color:#d3519c}
+.nv-tools {background:linear-gradient(115deg,#29244b,#201939);color:white;gap:1px;padding:2px 5px;box-shadow:0 6px 18px #391a5933}
+.nv-tools .nv-topics {width:62px;gap:5px;font-size:14px;font-weight:650;letter-spacing:-.3px}
+.nv-tools .nv-topics svg {color:#dccaff}
+.nv-tools button:hover {background:#ffffff1f}
+.nv-wave {position:absolute;display:flex;gap:2px;align-items:center;justify-content:center;bottom:100%;height:20px;width:55px;border-radius:15px 15px 0 0;background:#251f42;left:50%;transform:translate(-50%,1px)}
+.nv-wave i {width:2px;border-radius:3px;background:#f6abed;transform:scaleY(.25)}
+.nv-wave i:nth-child(3n) {background:#ffce93}
+.nv-wave i:nth-child(3n+1) {background:#bdb4ff}
+.nv-wave[data-active=true] i {transform:none}
+@media(prefers-reduced-motion:no-preference){
+ .nv-wave[data-active=true] i {animation:nv-beat .62s ease-in-out infinite alternate}
+ @keyframes nv-beat {from{transform:scaleY(.28)}to{transform:scaleY(1)}}
+ .nv-sparks {animation:nv-spark 2.5s ease-in-out infinite alternate}
+ @keyframes nv-spark {to{transform:translateY(-4px) scale(.86)}}
+}
+.nv-list {position:absolute;right:calc(100% + 16px);bottom:0;width:min(236px,calc(100vw - 32px));border-radius:20px;padding:12px;background:#fff;box-shadow:0 10px 44px #21153d2b;display:grid;gap:3px;max-height:calc(100dvh - 64px);overflow:auto;overscroll-behavior:contain;z-index:3}
+.nv-list strong {padding:6px 9px;font-size:16px;letter-spacing:-.5px}
+.nv-list div {max-height:min(240px,35dvh);overflow:auto;scrollbar-width:thin;scrollbar-color:#c7bbef transparent}
+.nv-list button {width:100%;padding:10px;text-align:left;display:block;border-radius:10px}
+.nv-list button:hover,.nv-list button[aria-current] {background:#f3efff;color:#5735ba}
+.nv-list button.nv-demo {background:#5c4dcc;color:#fff;margin-bottom:4px}
+@media(max-width:540px){.nv-list{right:0;bottom:46px}}
+/* Nova compact portrait */
+.nv .nv-launch {
+  box-sizing:border-box;width:50px;height:58px;padding:5px;
+  border-radius:50% / 59% 59% 41% 41%;
+  background:linear-gradient(145deg,#ddf6ff,#91d6ff);
+  box-shadow:0 4px 12px #397caa30;
+}
+.nv .nv-launch img {border-radius:inherit;object-fit:contain}
+.nv-launch span,.nv-launch::before {display:none}
+.nv-panel {width:144px;--portrait:128px}
+.nv .nv-face,.nv .nv-retry {
+  width:var(--portrait);height:var(--portrait);box-sizing:border-box;
+  padding:5px;border-radius:42% 42% 48% 48%;background:#c9edff;
+}
+.nv .nv-face video {object-fit:contain;border-radius:41% 41% 48% 48%}
+.nv .nv-close {top:-10px;right:0}
+.nv-aura {width:var(--portrait);margin:auto}
+.nv-tools {margin-top:24px}
+@media(max-width:999px){.nv-panel{--portrait:108px}}
+/* Nova compact portrait */
+.nv .nv-launch {
+  box-sizing:border-box;width:50px;height:58px;padding:5px;
+  border-radius:50% / 59% 59% 41% 41%;
+  background:linear-gradient(145deg,#ddf6ff,#91d6ff);
+  box-shadow:0 4px 12px #397caa30;
+}
+.nv .nv-launch img {border-radius:inherit;object-fit:contain}
+.nv-launch span,.nv-launch::before {display:none}
+.nv-panel {width:144px;--portrait:128px}
+.nv .nv-face,.nv .nv-retry {
+  width:var(--portrait);height:var(--portrait);box-sizing:border-box;
+  padding:5px;border-radius:42% 42% 48% 48%;background:#c9edff;
+}
+.nv .nv-face video {object-fit:contain;border-radius:41% 41% 48% 48%}
+.nv .nv-close {top:-10px;right:0}
+.nv-aura {width:var(--portrait);margin:auto}
+.nv-tools {margin-top:24px}
+@media(max-width:999px){.nv-panel{--portrait:108px}}
+
+/* Remove Nova navigation arrow */
+.nv-tools button[aria-label^="Next"] {
+  display: none;
+}
+
+/* Hide scrollbar while keeping scrolling enabled */
+.nv-list,
+.nv-list div {
+  scrollbar-width: none;
+}
+
+.nv-list::-webkit-scrollbar,
+.nv-list div::-webkit-scrollbar {
+  display: none;
+}
+
+/* Nova · blue and violet light beneath the launcher */
+.nv .nv-launch {
+  isolation:isolate;
+  overflow:visible;
+  background:linear-gradient(150deg,#e0f7ff 4%,#a8e6ff 48%,#a9a4ff 92%);
+  box-shadow:inset 0 1px 1px #fff,0 3px 10px #6e6ac52b;
+}
+.nv .nv-launch::before,.nv .nv-launch::after {
+  content:"";display:block;position:absolute;pointer-events:none;
+  left:50%;transform:translateX(-50%);border-radius:50%;
+}
+.nv .nv-launch::before {
+  width:64px;height:13px;bottom:-12px;
+  background:linear-gradient(100deg,#28caff,#566aff 49%,#a94aff);
+  filter:blur(5px);opacity:.46;
+}
+.nv .nv-launch::after {
+  width:54px;height:9px;bottom:-10px;
+  background:radial-gradient(ellipse closest-side,#fafbff 0%,#e5e5ff 52%,transparent 74%),
+    linear-gradient(105deg,#29c9ff,#6479ff 52%,#a151fa);
+  box-shadow:0 1px 2px #5852c742;
+  mask:radial-gradient(ellipse closest-side,transparent 63%,#000 81%);
+}
+@media (prefers-reduced-motion:no-preference) {
+  .nv .nv-launch::before {transition:opacity .22s ease}
+  .nv .nv-launch:hover::before {opacity:.72}
+}
+.nv .nv-launch img {
+  height:auto;aspect-ratio:1;object-fit:contain;
+  border-radius:50% / 56% 56% 44% 44%;
+}
+
+/* Remove Nova audio waveform */
+.nv .nv-wave {
+  display: none !important;
+}
+
+.nv .nv-tools {
+  margin-top: 8px;
+}
+
+/* Compact floating volume control */
+.nv .nv-tools {
+  position: static;
+  margin-top: 8px;
+}
+
+.nv .nv-tools button:first-of-type {
+  position: absolute;
+  top: -8px;
+  right: 36px;
+  width: 26px;
+  height: 26px;
+  min-width: 26px;
+  padding: 0;
+  background: white;
+  color: #292447;
+  border: none;
+  border-radius: 50%;
+  box-shadow: 0 3px 10px rgba(65,45,130,.14);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 5;
+  transition: background .2s ease;
+}
+
+.nv .nv-tools button:first-of-type svg {
+  width: 14px;
+  height: 14px;
+}
+
+.nv .nv-tools button:first-of-type:hover {
+  background: #eeeaff;
+  color: #6546dc;
+}
+
+.nv .nv-wave {
+  display: none !important;
+}
+
+/* Rotating halo with an upward spray */
+.nv .nv-launch::before,.nv .nv-launch::after {display:none}
+.nv .nv-launch {margin-bottom:12px}
+.nv .nv-launch .nv-orbit {
+  display:block;position:absolute;top:100%;left:50%;
+  width:72px;height:26px;transform:translateX(-50%);pointer-events:none;
+  overflow:hidden;
+}
+.nv-orbit::before,.nv-orbit::after {
+  content:"";position:absolute;left:8px;top:14px;width:56px;height:10px;
+  border-radius:50%;
+}
+.nv-orbit::before {
+  background:linear-gradient(90deg,#47caff,#695aff,#a16cff);
+  filter:blur(4px);opacity:.32;
+}
+.nv-orbit::after {
+  height:56px;top:-9px;transform:scaleY(.17857);
+  background:conic-gradient(#22cfff,#4267fa 17%,#963cff 33%,#aa78ff 45%,#42cfff 48%,#3b8aff 64%,#7043f8 84%,#ba67ff 97%,#22cfff);
+  mask:radial-gradient(closest-side,transparent 62%,black 78% 94%,transparent);
+}
+.nv-orbit .nv-drop {
+  position:absolute;top:12px;display:block;width:2px;height:2px;
+  background:#875aff;border-radius:50%;opacity:0;
+}
+.nv-orbit .nv-drop:nth-child(odd){background:#28baff}
+@keyframes nv-spin {to {transform:scaleY(.17857) rotate(1turn)}}
+@keyframes nv-rise {
+  0% {opacity:0;transform:translateY(0) scale(.6)}
+  12% {opacity:1}
+  34% {opacity:.7}
+  62%,100% {opacity:0;transform:translate(var(--drift),var(--lift)) scale(.45)}
+}
+@media(prefers-reduced-motion:no-preference) {
+  .nv-orbit::after {animation:nv-spin 6s linear infinite}
+  .nv-orbit .nv-drop {animation:nv-rise 3.6s ease-out var(--delay) infinite}
+}
+.nv .nv-tools {position:static}
+.nv .nv-panel .nv-close,
+.nv .nv-panel .nv-tools button:first-of-type {
+  position:absolute;right:-6px;width:28px;height:28px;
+  color:#30284c;background:transparent;border:0;box-shadow:none;
+  display:grid;place-items:center;line-height:1;filter:none;
+}
+.nv .nv-panel .nv-close {top:-8px}
+.nv .nv-panel .nv-tools button:first-of-type {
+  top:calc(var(--portrait) - 22px);
+}
+.nv .nv-panel .nv-tools button:first-of-type svg {width:16px;height:16px}
+.nv .nv-panel .nv-close:hover,
+.nv .nv-panel .nv-tools button:first-of-type:hover {
+  background:transparent;color:#6546dc;box-shadow:none;
+}
+
+/* Visible upward fountain */
+.nv .nv-orbit .nv-drop {
+  top:12px;width:3px;height:3px;opacity:1;
+  color:#8041ed;background:currentColor;
+  box-shadow:0 0 3px #955cff80;
+  transform:translate(-1px,calc(var(--lift) * .75));
+}
+.nv .nv-orbit .nv-drop:nth-child(odd) {color:#009cf5}
+.nv .nv-orbit .nv-drop::after {
+  content:"";position:absolute;top:2px;left:.5px;
+  width:2px;height:7px;border-radius:50%;
+  background:linear-gradient(currentColor,transparent);
+  transform-origin:top;transform:skewX(14deg);
+}
+.nv .nv-orbit .nv-drop:nth-child(n+7)::after {transform:skewX(-14deg)}
+@keyframes novaFountain {
+  0%,100% {opacity:0;transform:translate(-1px,1px) scale(.7)}
+  12% {opacity:1}
+  55% {opacity:1;transform:translate(calc(var(--drift) - 1px),calc(var(--lift) * .82))}
+  85% {opacity:0;transform:translate(calc(var(--drift) * 1.5),var(--lift)) scale(.8)}
+  86%,99% {opacity:0}
+}
+@media(prefers-reduced-motion:no-preference) {
+  .nv .nv-orbit .nv-drop {animation:novaFountain 3s ease-in-out var(--delay) infinite}
+}

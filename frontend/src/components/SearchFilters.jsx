@@ -107,7 +107,7 @@ function SearchFilters({
 
       {freshness !== "any" && (
         <p className="filter-note">
-          Some sources may have unknown publication dates.
+          Dated searches use Serper through Produck. Dates are provider estimates. Undated pages are excluded.
         </p>
       )}
 

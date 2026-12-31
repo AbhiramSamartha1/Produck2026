@@ -1,3 +1,4 @@
+import { useNovaGuide } from "./Nova";
 import React, { useState } from "react";
 import SearchResultCard from "./SearchResultCard";
 import CitationViewer from "./CitationViewer";
@@ -38,6 +39,9 @@ function AutoResearch() {
   const [error, setError] = useState("");
   const [allowWeb, setAllowWeb] = useState(true);
   const [autoExtract, setAutoExtract] = useState(true);
+  useNovaGuide(speaking ? 13 : loading ? 10 : error || research?.web_error ? 12 :
+    snapshot ? 16 : !research ? 1 : research.local_report.evidence.length ? 11 :
+    research.web_results.length ? 6 : 9);
 
   const handleResearch = async (event) => {
     event.preventDefault();

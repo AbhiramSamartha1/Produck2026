@@ -8,8 +8,7 @@ function Navbar() {
   const links = [
     { path: "/", label: "Ask Evidence" },
     { path: "/search", label: "Web Search" },
-    { path: "/saved-sources", label: "Saved Sources" },
-    { path: "/backend-status", label: "Backend Status" }
+    { path: "/saved-sources", label: "Saved Sources" }
   ];
 
   return (

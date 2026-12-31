@@ -1,3 +1,4 @@
+import { useNovaGuide } from "./Nova";
 import DeleteConfirm from "./DeleteConfirm";
 import { Link } from "react-router-dom";
 import React, { useEffect, useState } from "react";
@@ -14,6 +15,7 @@ function SavedSources() {
   const [pendingSource, setPendingSource] = useState(null);
   const [deleting, setDeleting] = useState(null);
   const [message, setMessage] = useState("");
+  useNovaGuide(error ? 12 : 8);
 
   const fetchSources = async () => {
     setLoading(true);

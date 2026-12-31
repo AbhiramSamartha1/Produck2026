@@ -1,3 +1,4 @@
+import historyDucks from "./history-ducks.gif";
 import DeleteConfirm, { HistoryActions } from "./DeleteConfirm";
 import React, { useState } from "react";
 import { createPortal } from "react-dom";
@@ -52,22 +53,10 @@ export function AwayHistory() {
 const PAGE_SIZE = 8;
 
 function QuackTrio() {
-  return <span className="pl-ducks" aria-hidden="true">
-    {[0, 1, 2].map(i => (
-      <svg key={i} viewBox="0 0 50 40" width="45" height="36" fill="none"
-        stroke="#392949" strokeWidth="1.55" strokeLinecap="round" strokeLinejoin="round">
-        <ellipse cx="19" cy="36" rx="14" ry="1.5" fill="#d4cefa" stroke="none"/>
-        <path d="M4 18q5 4 12 2C10 8 23 1 31 7q7 5 2 14c4 9-3 14-14 14C9 35 3 30 4 18Z" fill={["#ffcf4a","#ffe685","#ffc046"][i]}/>
-        <path d="M9 23q8 4 12-1c5 8-9 12-12 1Z" fill="#ffb72d"/>
-        <circle cx="28" cy="12" r="2.1" fill="#302539" stroke="none"/>
-        <circle cx="28.6" cy="11.4" r=".65" fill="white" stroke="none"/>
-        <ellipse cx="23" cy="17" rx="3" ry="1.75" fill="#f59669" stroke="none"/>
-        <path className="pl-bill-bottom" d="M32 17h10q-1 5-9 3Z" fill="#f47a29"/>
-        <path className="pl-bill-top" d="M32 17l2-4q2 2 6 1l3 3Z" fill="#ff9c32"/>
-        <path className="pl-quack-lines" d="M43 10l3-3m0 9h3m-6 6 3 3" stroke="#6750cf" strokeWidth="2"/>
-      </svg>
-    ))}
-  </span>;
+  return <picture className="pl-duck-run">
+    <source media="(prefers-reduced-motion: reduce)" srcSet="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"/>
+    <img src={historyDucks} alt="" width="48" height="15" />
+  </picture>;
 }
 
 export function History({ store, restore, disabled }) {
@@ -93,6 +82,12 @@ export function History({ store, restore, disabled }) {
     if (dialog.current) dialog.current.scrollTop = 0;
   }
 
+  function openHistory() {
+    resetList("");
+    dialog.current.showModal();
+    filterInput.current.focus();
+  }
+
   function loadMore() {
     if (timer.current !== null) return;
     setQuacking(true);
@@ -101,7 +96,7 @@ export function History({ store, restore, disabled }) {
       focusNext.current = limit;
       setLimit(n => n + PAGE_SIZE);
       setQuacking(false);
-    }, window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 250 : 1150);
+    }, window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 200 : 1120);
   }
 
   React.useLayoutEffect(() => {
@@ -117,7 +112,7 @@ export function History({ store, restore, disabled }) {
   return createPortal(<>
     <button type="button" className="pl-history-button" aria-haspopup="dialog"
       aria-label="Research history" title="Research history"
-      onClick={() => { dialog.current.showModal(); filterInput.current.focus(); }}>
+      onClick={openHistory}>
       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
         strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
         <path d="M3 5v5h5M3.3 10a9 9 0 1 1 2.1 8.1M12 7v5l3.5 2"/>
@@ -136,7 +131,7 @@ export function History({ store, restore, disabled }) {
     <label><input type="checkbox" disabled={disabled} checked={store.enabled}
       onChange={e => store.toggle(e.target.checked)} /> Keep the last 15 reports in this browser</label>
     {store.notice && <p role="alert">{store.notice}</p>}
-      <p>Opening a snapshot uses no web searches. Removing it leaves PostgreSQL sources unchanged.</p>
+      <p>Removing a report keeps its saved sources.</p>
       <div className="pl-tools">
         <input ref={filterInput} type="search" aria-label="Search history" placeholder="Find a question" value={filter}
           onChange={e => resetList(e.target.value)} />
@@ -155,7 +150,12 @@ export function History({ store, restore, disabled }) {
       {!rows.length && <p>No matching reports.</p>}
       {rows.slice(0, limit).map(row => <div className="pl-row" key={row.reportTime}>
         <button disabled={disabled} onClick={() => { dialog.current.close(); restore(row); }}>
-          {row.question}<small>{new Date(row.reportTime).toLocaleString()}</small>
+          <span title={row.question}>{row.question}</span>
+          <small title={new Date(row.reportTime).toLocaleString()}>
+            {new Date(row.reportTime).toLocaleString(undefined, {
+              month: "short", day: "numeric", hour: "numeric", minute: "2-digit"
+            })}
+          </small>
         </button>
         <HistoryActions question={row.question} disabled={disabled}
           onDelete={() => setPending({ row })} />
@@ -196,8 +196,8 @@ export function Report({ data }) {
     data.web_error, ...(data.extraction_errors || []).map(e => e.error)].filter(Boolean))];
   return <>
     <div className="pl-tools">
-      <button onClick={() => window.print()}>Print / Save as PDF</button>
       <small>Report from {new Date(data.reportTime).toLocaleString()}</small>
+      <button onClick={() => window.print()}>Print / Save as PDF</button>
     </div>
     {createPortal(<article className="pl-print">
       <header>PROOFLINE · RESEARCH REPORT</header>
