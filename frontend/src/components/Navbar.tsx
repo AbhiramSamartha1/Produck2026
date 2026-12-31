@@ -1,3 +1,4 @@
+import AppIcon from "./AppIcon";
 import { NavLink } from "react-router-dom";
 import "./Navbar.css";
 import { AwayHistory } from "./ResearchTools";
@@ -6,9 +7,10 @@ import { useLocation } from "react-router-dom";
 function Navbar() {
   const { pathname } = useLocation();
   const links = [
-    { path: "/", label: "Ask Evidence" },
-    { path: "/search", label: "Web Search" },
-    { path: "/saved-sources", label: "Saved Sources" }
+    { path: "/", label: "Research", icon: "home" as const },
+    { path: "/search", label: "Web search", icon: "globe" as const },
+    { path: "/evidence", label: "Evidence", icon: "shield" as const },
+    { path: "/saved-sources", label: "Saved sources", icon: "book" as const }
   ];
 
   return (
@@ -17,7 +19,7 @@ function Navbar() {
       <div className="navbar-container">
 
         <NavLink to="/" className="navbar-logo">
-          <span className="navbar-icon">P</span>
+          <span className="navbar-icon"><AppIcon name="shield" size={23} /></span>
           Proofline
         </NavLink>
 
@@ -31,7 +33,7 @@ function Navbar() {
                 isActive ? "nav-item nav-active" : "nav-item"
               }
             >
-              {link.label}
+              <AppIcon name={link.icon} size={17} /><span>{link.label}</span>
             </NavLink>
           ))}
         </div>

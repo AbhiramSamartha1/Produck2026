@@ -1,3 +1,4 @@
+import AppIcon from "./AppIcon";
 import { useNovaGuide } from "./Nova";
 import React, { useEffect, useState } from "react";
 
@@ -11,7 +12,7 @@ function BackendStatus() {
 
     try {
       const response = await fetch(
-        "http://127.0.0.1:8000/health"
+        (import.meta.env.VITE_API_URL || "http://127.0.0.1:8000") + "/health"
       );
 
       if (!response.ok) {
@@ -37,44 +38,21 @@ function BackendStatus() {
   }, []);
 
   return (
-    <div style={styles.card}>
-      <h2>Backend Connection</h2>
+    <main className="backend-status-card">
+      <h2><AppIcon name="database" size={22} /> Backend connection</h2>
 
-      <p style={{
-        color: status === "Online" ? "#16a34a" :
-               status === "Offline" ? "#dc2626" : "#d97706"
-      }}>
-        ● {status}
+      <p data-state={status} role="status">
+        <AppIcon name={status === "Online" ? "check" : status === "Checking" ? "loading" : "alert"} /> {status}
       </p>
 
-      <p style={{ color: "#64748b" }}>{service}</p>
+      <p>{service}</p>
 
-      <button style={styles.button} onClick={checkBackend}>
-        Refresh Status
+      <button className="pl-primary" onClick={checkBackend}><AppIcon name="refresh" />
+        Refresh status
       </button>
-    </div>
+    </main>
   );
 }
 
-const styles = {
-  card: {
-    maxWidth: "400px",
-    margin: "80px auto",
-    padding: "30px",
-    background: "white",
-    borderRadius: "16px",
-    boxShadow: "0 4px 20px rgba(0,0,0,0.10)",
-    fontFamily: "Arial",
-    color: "#172033"
-  },
-  button: {
-    padding: "12px 24px",
-    background: "#2563eb",
-    color: "white",
-    border: "none",
-    borderRadius: "8px",
-    cursor: "pointer"
-  }
-};
 
 export default BackendStatus;

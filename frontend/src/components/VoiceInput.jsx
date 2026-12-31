@@ -1,3 +1,4 @@
+import AppIcon from "./AppIcon";
 import React, { useEffect, useRef, useState } from "react";
 import "./Microphone.css";
 
@@ -58,7 +59,7 @@ export default function VoiceInput({ disabled, onText, onBusy }) {
       if (part) job.saved.push(part);
       if (job.phase === "finishing") return finish(job, error);
       if (job.phase === "pausing" || error) {
-        change(job, "paused", error || "Paused. Press ▶ to resume or ↑ to use your question.");
+        change(job, "paused", error || "Paused. Select Resume or Finish to use your question.");
         return;
       }
       change(job, "listening", "Reconnecting microphone…");
@@ -67,7 +68,7 @@ export default function VoiceInput({ disabled, onText, onBusy }) {
 
     rec.onstart = () => {
       if (live() && job.phase === "starting")
-        change(job, "listening", "Listening… Press Ⅱ to pause or ↑ to use your question.");
+        change(job, "listening", "Listening… Select Pause or Finish to use your question.");
     };
     rec.onresult = e => {
       if (live()) part = Array.from(e.results, r => r[0].transcript.trim()).filter(Boolean).join(" ");
@@ -87,7 +88,7 @@ export default function VoiceInput({ disabled, onText, onBusy }) {
       clearTimeout(job.timer);
       if (!job.rec) {
         if (target === "finishing") finish(job);
-        else change(job, "paused", "Paused. Press ▶ to resume or ↑ to use your question.");
+        else change(job, "paused", "Paused. Select Resume or Finish to use your question.");
         return;
       }
       change(job, target, target === "pausing" ? "Pausing…" : "Finishing transcription…");
@@ -123,27 +124,17 @@ export default function VoiceInput({ disabled, onText, onBusy }) {
       {phase === "idle" ? (
         <button type="button" className="proofline-mic" disabled={disabled || !Speech}
           title="Dictate a question" aria-label="Dictate a question" onClick={start}>
-          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-            strokeWidth="1.9" strokeLinecap="round" aria-hidden="true">
-            <rect x="8.5" y="2" width="7" height="12.5" rx="3.5" fill="currentColor" fillOpacity=".18"/>
-            <path d="M5 10.5v.5a7 7 0 0 0 14 0v-.5M12 18v4m-3 0h6"/>
-          </svg>
+          <AppIcon name="microphone" size={24} />
         </button>
       ) : <>
         <button type="button" className="proofline-mic dictation-pause" disabled={busy}
           title={label} aria-label={label} onClick={pauseResume}>
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-            {paused ? <path d="M6 3.8v16.4a1 1 0 0 0 1.5.85l13-8.2a1 1 0 0 0 0-1.7l-13-8.2A1 1 0 0 0 6 3.8Z"/>
-              : <><rect x="5" y="4" width="5" height="16" rx="1.6"/><rect x="14" y="4" width="5" height="16" rx="1.6"/></>}
-          </svg>
+          <AppIcon name={paused ? "play" : "pause"} size={20} />
         </button>
         <button type="button" className="proofline-mic dictation-use" disabled={busy}
           title="Finish and fill question" aria-label="Finish and fill question"
           onClick={() => current.current?.end("finishing")}>
-          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-            strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-            <path d="M12 16V3m-6 6 6-6 6 6M4 16v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/>
-          </svg>
+          <AppIcon name="up" size={22} />
         </button>
       </>}
     </div>

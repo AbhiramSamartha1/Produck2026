@@ -1,4 +1,4 @@
-import historyDucks from "./history-ducks.gif";
+import AppIcon from "./AppIcon";
 import DeleteConfirm, { HistoryActions } from "./DeleteConfirm";
 import React, { useState } from "react";
 import { createPortal } from "react-dom";
@@ -52,11 +52,8 @@ export function AwayHistory() {
 
 const PAGE_SIZE = 8;
 
-function QuackTrio() {
-  return <picture className="pl-duck-run">
-    <source media="(prefers-reduced-motion: reduce)" srcSet="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"/>
-    <img src={historyDucks} alt="" width="48" height="15" />
-  </picture>;
+function HistoryLoading() {
+  return <AppIcon name="loading" className="pl-spin" size={20} />;
 }
 
 export function History({ store, restore, disabled }) {
@@ -96,7 +93,7 @@ export function History({ store, restore, disabled }) {
       focusNext.current = limit;
       setLimit(n => n + PAGE_SIZE);
       setQuacking(false);
-    }, window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 200 : 1120);
+    }, window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 180);
   }
 
   React.useLayoutEffect(() => {
@@ -113,10 +110,7 @@ export function History({ store, restore, disabled }) {
     <button type="button" className="pl-history-button" aria-haspopup="dialog"
       aria-label="Research history" title="Research history"
       onClick={openHistory}>
-      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-        strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-        <path d="M3 5v5h5M3.3 10a9 9 0 1 1 2.1 8.1M12 7v5l3.5 2"/>
-      </svg>
+      <AppIcon name="history" size={20} />
       <span>Research history</span>
     </button>
     <dialog ref={dialog} aria-labelledby="pl-history-title" className="pl-history"
@@ -125,8 +119,8 @@ export function History({ store, restore, disabled }) {
       }}>
       <div className="pl-history-inner">
       <div className="pl-history-heading">
-        <h2 id="pl-history-title">Research history ({store.entries.length})</h2>
-        <button type="button" aria-label="Close research history" onClick={() => dialog.current.close()}>×</button>
+        <h2 id="pl-history-title"><AppIcon name="history" size={22} /> Research history ({store.entries.length})</h2>
+        <button type="button" aria-label="Close research history" onClick={() => dialog.current.close()}><AppIcon name="close" size={20} /></button>
       </div>
     <label><input type="checkbox" disabled={disabled} checked={store.enabled}
       onChange={e => store.toggle(e.target.checked)} /> Keep the last 15 reports in this browser</label>
@@ -139,20 +133,15 @@ export function History({ store, restore, disabled }) {
           title="Clear all research history" aria-label="Clear all research history"
           disabled={disabled || !store.entries.length}
           onClick={() => setPending({ all: true })}>
-          <svg width="24" height="24" viewBox="0 0 24 24" fill="none"
-            stroke="currentColor" strokeWidth="1.9" strokeLinecap="round"
-            strokeLinejoin="round" aria-hidden="true">
-            <path d="M3 4v6h6M3.4 9.7A9 9 0 0 1 21 11M3.4 14A9 9 0 0 0 12 21M12 7v5l2 1"/>
-            <path d="m16 16 5 5m0-5-5 5" strokeWidth="2.3"/>
-          </svg>
+          <AppIcon name="trash" size={22} />
         </button>
       </div>
       {!rows.length && <p>No matching reports.</p>}
       {rows.slice(0, limit).map(row => <div className="pl-row" key={row.reportTime}>
         <button disabled={disabled} onClick={() => { dialog.current.close(); restore(row); }}>
           <span title={row.question}>{row.question}</span>
-          <small title={new Date(row.reportTime).toLocaleString()}>
-            {new Date(row.reportTime).toLocaleString(undefined, {
+          <small title={new Date(row.reportTime).toLocaleString("en-US")}>
+            {new Date(row.reportTime).toLocaleString("en-US", {
               month: "short", day: "numeric", hour: "numeric", minute: "2-digit"
             })}
           </small>
@@ -163,10 +152,8 @@ export function History({ store, restore, disabled }) {
       {rows.length > limit && <button type="button" className="pl-more-reports"
         onClick={loadMore} disabled={quacking || disabled}
         aria-label={quacking ? "Loading more reports" : "Load more reports"}>
-        {quacking ? <QuackTrio /> : <>Load More
-          <svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16">
-            <path d="m4 6 4 4 4-4" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"/>
-          </svg></>}
+        {quacking ? <HistoryLoading /> : <>Load more
+          <AppIcon name="down" size={16} /></>}
       </button>}
       {rows.length > PAGE_SIZE && <div className="pl-history-count" role="status">
         {quacking ? "Loading older reports…" : "Showing " + Math.min(limit, rows.length) + " of " + rows.length}
@@ -196,13 +183,13 @@ export function Report({ data }) {
     data.web_error, ...(data.extraction_errors || []).map(e => e.error)].filter(Boolean))];
   return <>
     <div className="pl-tools">
-      <small>Report from {new Date(data.reportTime).toLocaleString()}</small>
-      <button onClick={() => window.print()}>Print / Save as PDF</button>
+      <small>Report from {new Date(data.reportTime).toLocaleString("en-US")}</small>
+      <button onClick={() => window.print()}><AppIcon name="print" /> Print / save as PDF</button>
     </div>
     {createPortal(<article className="pl-print">
       <header>PROOFLINE · RESEARCH REPORT</header>
       <h1>{data.question}</h1>
-      <p>Researched {new Date(data.reportTime).toLocaleString()} · Exported {new Date().toLocaleDateString()}</p>
+      <p>Researched {new Date(data.reportTime).toLocaleString("en-US")} · Exported {new Date().toLocaleDateString("en-US")}</p>
       <h2>Evidence summary</h2>
       <p>{report.summary}</p>
       {ai?.status === "ready" ? <>

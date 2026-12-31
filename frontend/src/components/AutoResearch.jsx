@@ -1,3 +1,4 @@
+import AppIcon from "./AppIcon";
 import { useNovaGuide } from "./Nova";
 import React, { useState } from "react";
 import SearchResultCard from "./SearchResultCard";
@@ -95,18 +96,17 @@ function AutoResearch() {
 
         <header className="research-intro">
           <div className="research-badge">
-            POWERED BY PRODUCK
+            <AppIcon name="sparkle" size={15} /> Powered by Produck
           </div>
 
           <h1>
-            Ask anything.
+            Research with confidence.
             <br />
-            <span>Explore the evidence.</span>
+            <span>Follow the evidence.</span>
           </h1>
 
           <p>
-            Search saved knowledge and discover new sources
-            automatically when more evidence is needed.
+            Ask a question. Proofline searches your library, discovers new sources and builds an answer you can verify.
           </p>
         </header>
 
@@ -140,7 +140,7 @@ function AutoResearch() {
               type="submit"
               disabled={loading || speaking || question.trim().length < 3}
             >
-              {loading ? "Researching..." : "Ask Proofline ↗"}
+              <AppIcon name={loading ? "loading" : "sparkle"} className={loading ? "pl-spin" : ""} /> {loading ? "Researching..." : "Ask Proofline"} <AppIcon name="next" size={17} />
             </button>
 
           </div>
@@ -169,9 +169,10 @@ function AutoResearch() {
             </label>
           )}
 
+          <p className="research-privacy"><AppIcon name="info" size={15} /> Answers are generated in English; source quotations remain unchanged.</p>
           {allowWeb && (
             <p className="research-privacy">
-              Your question may be sent to Tavily through Produck.
+              <AppIcon name="info" size={15} /> Your question may be sent to Tavily through Produck.
             </p>
           )}
 
@@ -180,7 +181,7 @@ function AutoResearch() {
 
         {loading && (
           <div className="research-loading" role="status">
-            <div className="research-spinner"></div>
+            <AppIcon name="loading" size={26} className="pl-spin" />
             <p>
               {allowWeb && autoExtract
                 ? "Researching sources and preparing your AI answer..."
@@ -191,7 +192,7 @@ function AutoResearch() {
 
         {error && (
           <div className="research-error" role="alert">
-            {error}
+            <AppIcon name="alert" /> {error}
           </div>
         )}
 
@@ -200,7 +201,7 @@ function AutoResearch() {
 
             <h2>{research.question}</h2>
 
-            {snapshot && <p className="research-warning">Saved snapshot. Web search is off. Run a new search for fresh results.</p>}
+            {snapshot && <p className="research-warning"><AppIcon name="info" /> Saved snapshot. Web search is off. Run a new search for fresh results.</p>}
             <AIAnswer key={research.reportTime} answer={research.ai_answer} />
 
             <div className="research-statistics">
@@ -209,14 +210,14 @@ function AutoResearch() {
                 <strong>
                   {research.local_report.evidence.length}
                 </strong>
-                <span>Saved passages</span>
+                <span><AppIcon name="document" /> Saved passages</span>
               </div>
 
               <div>
                 <strong>
                   {research.web_results.length}
                 </strong>
-                <span>Web results</span>
+                <span><AppIcon name="globe" /> Web results</span>
               </div>
 
             </div>
@@ -224,7 +225,7 @@ function AutoResearch() {
             {research.extraction_attempts > 0 && (
               <div className="auto-extract-panel">
 
-                <h3>Automatic Evidence Collection</h3>
+                <h3><AppIcon name="database" /> Automatic evidence collection</h3>
 
                 <div className="extraction-stats">
 
@@ -253,13 +254,13 @@ function AutoResearch() {
                     <div>
                       <strong>{source.title}</strong>
                       <p>
-                        {source.extract_chars.toLocaleString()} characters
+                        {source.extract_chars.toLocaleString("en-US")} characters
                         · {source.passage_count} matching passages
                       </p>
                     </div>
 
                     <span className="extracted-label">
-                      ✓ Saved
+                      <AppIcon name="check" size={16} /> Saved
                     </span>
                   </div>
                 ))}
@@ -299,20 +300,20 @@ function AutoResearch() {
 
             {research.local_report.warnings.map((warning, i) => (
               <p className="research-warning" key={i}>
-                {warning}
+                <AppIcon name="alert" /> {warning}
               </p>
             ))}
 
             {research.web_error && (
               <div className="research-error">
-                {research.web_error}
+                <AppIcon name="alert" /> {research.web_error}
               </div>
             )}
 
             {!snapshot && research.web_results.length > 0 && (
               <>
                 <div className="research-web-heading">
-                  <h2>Discovered web sources</h2>
+                  <h2><AppIcon name="globe" size={22} /> Discovered web sources</h2>
                   <p>
                     Additional web results are available below.
                     You can inspect individual sources manually.
@@ -338,7 +339,7 @@ function AutoResearch() {
 
             {research.warnings.map((warning, index) => (
               <p className="research-warning" key={index}>
-                {warning}
+                <AppIcon name="alert" /> {warning}
               </p>
             ))}
 
