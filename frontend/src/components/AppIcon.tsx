@@ -1,6 +1,6 @@
 import { HugeiconsIcon } from "@hugeicons/react";
 import {
-  Home01Icon, Search01Icon, GlobeIcon, BookOpen01Icon, History, Mic01Icon,
+  Home01Icon, Search01Icon, GlobeIcon, BookOpen01Icon, History, Mic01Icon, Cupcake01Icon,
   CheckmarkCircle01Icon, Alert01Icon, Cancel01Icon, SparklesIcon, CopyIcon,
   Delete01Icon, RefreshIcon, ArrowUpRight01Icon, ArrowRight01Icon, ArrowDown01Icon,
   ArrowUp01Icon, PlayIcon, PauseIcon, VolumeHighIcon, MuteIcon, Calendar01Icon,
@@ -19,7 +19,7 @@ const icons = {
   filter: FilterIcon, document: DocumentValidationIcon, shield: ShieldCheck,
   print: PrinterIcon, chevronUp: ChevronUp, loading: Loading01Icon,
   database: DatabaseIcon, link: LinkIcon, clock: Clock01Icon, list: ListViewIcon,
-  info: InformationSquareIcon
+  info: InformationSquareIcon, cupcake: Cupcake01Icon
 } as const;
 
 export type AppIconName = keyof typeof icons;
