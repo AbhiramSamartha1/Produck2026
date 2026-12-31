@@ -32,7 +32,7 @@ export default function App() {
   const [answer, setAnswer] = useState<Answer | null>(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
-  useNovaGuide(busy ? 10 : error ? 12 : answer ? (answer.evidence.length ? 7 : 9) : 3)
+  useNovaGuide(busy ? "evidence-pending" : error ? "evidence-error" : answer ? (answer.evidence.length ? "evidence-ready" : "evidence-empty") : "evidence-idle", answer ? { passages: answer.evidence.length, warnings: answer.warnings.length } : {})
 
   async function search(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()

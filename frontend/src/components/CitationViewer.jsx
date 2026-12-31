@@ -2,7 +2,7 @@ import AppIcon from "./AppIcon";
 import QuackLoader, { QuackMark } from "./QuackLoader";
 import { API_URL } from "../api";
 import { useNovaGuide } from "./Nova";
-import React, { useState } from "react";
+import React, { useId, useState } from "react";
 import "./CitationViewer.css";
 
 function CitationViewer({ url, citationId }) {
@@ -11,11 +11,15 @@ function CitationViewer({ url, citationId }) {
   const [error, setError] = useState("");
   const [expanded, setExpanded] = useState(false);
   const [copied, setCopied] = useState(false);
-  useNovaGuide(error ? 12 : expanded ? 7 : 0);
+  const [copyError, setCopyError] = useState("");
+  const targetId = "nova-citation-" + useId();
+  useNovaGuide(loading ? "citation-pending" : error ? "citation-error" : expanded && citation?.matches_saved_text ? "citation-verified" : null,
+    { targetId, start: expanded ? citation?.start_char : undefined, end: expanded ? citation?.end_char : undefined });
 
   const verifyCitation = async () => {
     if (expanded) {
       setExpanded(false);
+      setCopyError("");
       return;
     }
 
@@ -62,10 +66,10 @@ function CitationViewer({ url, citationId }) {
     try {
       await navigator.clipboard.writeText(citation.passage);
       setCopied(true);
-      setError("");
+      setCopyError("");
       setTimeout(() => setCopied(false), 2000);
     } catch {
-      setError("Unable to copy quotation.");
+      setCopyError("Unable to copy quotation.");
     }
   };
 
@@ -76,7 +80,7 @@ function CitationViewer({ url, citationId }) {
   };
 
   return (
-    <div className="citation-viewer">
+    <div className="citation-viewer" id={targetId}>
 
       <button
         className="verify-button"
@@ -115,6 +119,7 @@ function CitationViewer({ url, citationId }) {
             </button>
           </div>
 
+          {copyError && <p className="citation-error" role="alert">{copyError}</p>}
           <h4>{citation.title}</h4>
 
           <p className="pl-quote-label">Original quotation</p>
