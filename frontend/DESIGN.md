@@ -12,7 +12,7 @@ All interactive and state icons are rendered through `AppIcon.tsx` with
 
 The research hero uses an original rendered 3D duck asset, compressed to transparent WebP.
 The other three page heroes use newly generated dimensional renders derived from the licensed **GetIllustrations Zanzi** SVGs. The original palette-adapted SVGs are retained as local fallbacks. The new transparent WebP posters are 1254 × 1254; they are dimensional renders rather than live 3D meshes.
-See `public/illustrations/LICENSE-getillustrations.txt` for the source and license.
+See `public/illustrations/LICENSE-getillustrations.txt` for the source and license. The footer opens an accessible Team Cupcake dialog with Abhiram, Manu, and Gowri, three separately licensed Zanzi character scenes, and staggered spring reveals. The artwork is symbolic, not actual member portraits; the license remains in the repository without outbound illustration or GitHub footer links.
 
 The layered, cursor-reactive CSS 3D scene is informed by the free
 [MotionSites 3D Website Builder](https://github.com/Motionsites-AI/3d-website-builder)

@@ -23,3 +23,8 @@ THE ASSETS ARE PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.
 
 Sources: https://github.com/RamyWafaa/getillustrations-free-samples/tree/main/illustration-packs/zanzi
 search.svg, evidence.svg and library.svg are palette-adapted Zanzi free samples.
+
+The "Team Cupcake" member-card artwork is also adapted from these Zanzi samples (illustrative characters, not likenesses):
+- team/abhiram.svg: settings-maintenance-options-preferences-configuration-man-r.svg
+- team/manu.svg: web-development-plugin-puzzle-puzzles-pieces-man-people.svg
+- team/gowri.svg: hobby-design-paint-painting-art-graphic-design-activity-leis.svg

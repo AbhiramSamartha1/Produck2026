@@ -297,12 +297,6 @@ dialog.pl-history .pl-row .pl-actions .history-trash-button:hover { color: var(-
 .backend-status-card [data-state] { color: var(--pl-ink); display: inline-flex; align-items: center; gap: 7px; padding: 8px 12px; border: 2px solid var(--pl-ink); border-radius: 7px; font-weight: 700; background: var(--pl-yellow); }
 .backend-status-card [data-state="Online"] { background: var(--pl-mint); }
 .backend-status-card [data-state="Offline"] { background: var(--pl-pink); }
-.pl-workspace-footer { border-top: 2px solid var(--pl-ink); background: var(--pl-white); padding: 18px 26px 22px; color: var(--pl-ink); margin: 0; }
-.pl-footer-inner { max-width: 1200px; margin: auto; display: flex; justify-content: space-between; align-items: center; gap: 15px; padding-right: 140px; }
-.pl-footer-brand { display: inline-flex; align-items: center; gap: 6px; font: 700 19px/1 var(--pl-display); text-decoration: none; letter-spacing: -.045em; }
-.pl-footer-links { display: flex; flex-wrap: wrap; align-items: center; gap: 16px; }
-.pl-footer-links :is(a,button) { display: inline-flex; align-items: center; gap: 5px; color: var(--pl-ink); font-size: 12px; font-weight: 650; text-decoration: none; }
-.pl-footer-links a:hover { text-decoration: underline; }
 
 /* Keep every screen usable without hover, 3D or motion. */
 @media(max-width: 1050px) {
@@ -359,8 +353,6 @@ dialog.pl-history .pl-row .pl-actions .history-trash-button:hover { color: var(-
   .library-empty,.search-empty { padding: 24px 12px; }
   .search-box label { font-size: 21px; }
   .research-output { scroll-margin-top: 145px; }
-  .pl-footer-inner { padding-right: 0; flex-wrap: wrap; }
-  .pl-workspace-footer { padding-bottom: 85px; }
   dialog.pl-history { inset: 120px 12px auto auto; max-height: calc(100dvh - 140px); }
 }
 @media(max-width: 400px) {
