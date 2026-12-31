@@ -1,4 +1,5 @@
 import AppIcon from "./AppIcon";
+import QuackLoader, { QuackMark } from "./QuackLoader";
 import { API_URL } from "../api";
 import EditorialHero from "./EditorialHero";
 import { Link } from "react-router-dom";
@@ -6,6 +7,7 @@ import { useNovaGuide } from "./Nova";
 import React, { useState } from "react";
 import SearchResultCard from "./SearchResultCard";
 import CitationViewer from "./CitationViewer";
+import { ScrollReveal, SourceDomain, EvidenceMetadata, EvidenceNotes } from "./ResultPresentation";
 import AIAnswer from "./AIAnswer";
 import "./AutoResearch.css";
 import { useLocation, useNavigate } from "react-router-dom";
@@ -133,7 +135,7 @@ function AutoResearch() {
               type="submit"
               disabled={loading || speaking || question.trim().length < 3}
             >
-              <AppIcon name={loading ? "loading" : "sparkle"} className={loading ? "pl-spin" : ""} /> {loading ? "Researching..." : "Ask Proofline"} <AppIcon name="next" size={17} />
+              {loading ? <QuackMark /> : <AppIcon name="sparkle" />} {loading ? "Researching..." : "Ask Proofline"} <AppIcon name="next" size={17} />
             </button>
 
           </div>
@@ -200,14 +202,9 @@ function AutoResearch() {
         </nav>}
 
         {loading && (
-          <div className="research-loading" role="status">
-            <AppIcon name="loading" size={26} className="pl-spin" />
-            <p>
-              {allowWeb && autoExtract
-                ? "Researching sources and preparing your AI answer..."
-                : "Reviewing evidence and preparing your answer..."}
-            </p>
-          </div>
+          <QuackLoader title="Following the evidence…" detail={allowWeb && autoExtract
+            ? "Searching, collecting relevant passages, and preparing your answer."
+            : "Reviewing your saved evidence and preparing your answer."} />
         )}
 
         {error && (
@@ -294,35 +291,23 @@ function AutoResearch() {
               </div>
             )}
 
-            <p className="research-summary">
-              {research.local_report.summary}
-            </p>
-
+            {research.local_report.evidence.length > 0 && <header className="pl-result-section-heading">
+              <h2><AppIcon name="shield" size={23} /> Saved evidence</h2>
+              <span className="result-count">{research.local_report.evidence.length} passages</span>
+            </header>}
+            <p className="research-summary">{research.local_report.summary}</p>
             {research.local_report.evidence.map((item) => (
-              <article
-                className="research-passage"
-                key={research.reportTime + item.citation_id}
-              >
-
+              <ScrollReveal className="research-passage pl-result-card" key={research.reportTime + item.citation_id}>
+                <SourceDomain url={item.url} />
                 <h3>{item.title}</h3>
-
-                <blockquote>
-                  {item.passage}
-                </blockquote>
-
-                <CitationViewer
-                  url={item.url}
-                  citationId={item.citation_id}
-                />
-
-              </article>
+                <EvidenceMetadata id={item.citation_id} freshness={item.freshness} start={item.start_char} end={item.end_char} />
+                <p className="pl-quote-label">Exact source quotation</p>
+                <blockquote>{item.passage}</blockquote>
+                <CitationViewer url={item.url} citationId={item.citation_id} />
+                <EvidenceNotes warnings={item.warnings} />
+              </ScrollReveal>
             ))}
-
-            {research.local_report.warnings.map((warning, i) => (
-              <p className="research-warning" key={i}>
-                <AppIcon name="alert" /> {warning}
-              </p>
-            ))}
+            <EvidenceNotes warnings={research.local_report.warnings} title="Research limitations" />
 
             {research.web_error && (
               <div className="research-error">
@@ -357,11 +342,7 @@ function AutoResearch() {
               </p>
             )}
 
-            {research.warnings.map((warning, index) => (
-              <p className="research-warning" key={index}>
-                <AppIcon name="alert" /> {warning}
-              </p>
-            ))}
+            <EvidenceNotes warnings={research.warnings} title="Report notes" />
 
             <Report data={research} />
           </section>

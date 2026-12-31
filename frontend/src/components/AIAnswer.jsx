@@ -1,6 +1,7 @@
 import AppIcon from "./AppIcon";
 import React, { useState } from "react";
 import CitationViewer from "./CitationViewer";
+import { ScrollReveal, SourceDomain } from "./ResultPresentation";
 import "./AIAnswer.css";
 
 function AIAnswer({ answer }) {
@@ -97,7 +98,7 @@ function AIAnswer({ answer }) {
         <h3><AppIcon name="book" /> Supporting sources</h3>
 
         {answer.claims.map((claim, index) => (
-          <article
+          <ScrollReveal
             id={`ai-source-${index}`}
             className="ai-source-card"
             key={`${claim.citation_id}-${index}`}
@@ -121,6 +122,7 @@ function AIAnswer({ answer }) {
 
             </div>
 
+            <SourceDomain url={claim.url} />
             <p className="pl-quote-label">Original quotation</p>
             <blockquote>
               {claim.quote}
@@ -131,7 +133,7 @@ function AIAnswer({ answer }) {
               citationId={claim.citation_id}
             />
 
-          </article>
+          </ScrollReveal>
         ))}
 
       </div>

@@ -1,6 +1,9 @@
 import AppIcon from "./components/AppIcon";
+import QuackLoader, { QuackMark } from "./components/QuackLoader";
 import { API_URL } from "./api";
 import EditorialHero from "./components/EditorialHero";
+import CitationViewer from "./components/CitationViewer";
+import { ScrollReveal, SourceDomain, EvidenceMetadata, EvidenceNotes, safeSourceUrl } from "./components/ResultPresentation";
 import { Link } from "react-router-dom";
 import { useNovaGuide } from "./components/Nova";
 import { FormEvent, useState } from 'react'
@@ -33,9 +36,10 @@ export default function App() {
 
   async function search(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    if (!question.trim()) return
+    if (!question.trim() || busy) return
     setBusy(true)
     setError('')
+    setAnswer(null)
     try {
       const response = await fetch(`${API_URL}/v1/answer`, {
         method: 'POST',
@@ -65,24 +69,29 @@ export default function App() {
         <label htmlFor="question">What do you need to know?</label>
         <div className="search-row">
           <input id="question" value={question} onChange={(event) => setQuestion(event.target.value)} placeholder="Ask a question about your sources…" />
-          <button type="submit" disabled={busy || !question.trim()}><AppIcon name={busy ? "loading" : "search"} className={busy ? "pl-spin" : ""} /> {busy ? 'Searching…' : 'Find evidence'} <AppIcon name="external" size={16} /></button>
+          <button type="submit" disabled={busy || !question.trim()}>{busy ? <QuackMark /> : <AppIcon name="search" />} {busy ? 'Searching…' : 'Find evidence'} <AppIcon name="external" size={16} /></button>
         </div>
         <div className="search-foot"><span><AppIcon name="database" size={16} /> Evidence from indexed pages</span><span><AppIcon name="shield" size={16} /> Passage-level citations</span></div>
       </form>
 
       {error && <p className="notice error" role="alert">{error}</p>}
-      {!answer && !error && <section className="empty"><div className="empty-symbol"><AppIcon name="book" size={24} /></div><div><h2>Your evidence will show up here</h2><p>Find and inspect a web source first, then ask a question about your library.</p><Link className="pl-empty-link" to="/search">Discover sources <AppIcon name="next" size={16} /></Link></div></section>}
+      {busy && <QuackLoader title="Quacking through your evidence…" detail="Matching the question against indexed passages." />}
+      {!answer && !error && !busy && <section className="empty"><div className="empty-symbol"><AppIcon name="book" size={24} /></div><div><h2>Your evidence will show up here</h2><p>Find and inspect a web source first, then ask a question about your library.</p><Link className="pl-empty-link" to="/search">Discover sources <AppIcon name="next" size={16} /></Link></div></section>}
 
       {answer && <section className="results" aria-live="polite">
         <div className="result-heading"><div><p className="kicker">Evidence report</p><h2>{answer.question}</h2></div><span className="result-count">{answer.evidence.length} {answer.evidence.length === 1 ? "passage" : "passages"}</span></div>
         <p className="summary">{answer.summary}</p>
-        {answer.warnings.map((warning) => <p className="notice" key={warning}><AppIcon name="alert" size={16} /> {warning}</p>)}
+        <EvidenceNotes warnings={answer.warnings} title="Research limitations" />
         <div className="evidence-list">
-          {answer.evidence.map((item) => <article className="evidence" key={item.citation_id}>
-            <div className="evidence-meta"><span className="citation">{item.citation_id}</span><span className={`freshness ${item.freshness}`}>{item.freshness.replace('_', ' ')}</span><span className="score">fit {Math.round(item.score * 100)}%</span></div>
-            <blockquote>{item.passage}</blockquote>
-            <div className="source-row"><a href={item.url} target="_blank" rel="noreferrer">{item.title} <AppIcon name="external" size={15} /></a><span>{item.published_at ?? 'date unknown'}</span></div>
-          </article>)}
+          {answer.evidence.map((item) => <ScrollReveal className="evidence pl-result-card" key={item.citation_id}>
+            <div className="pl-source-topline"><SourceDomain url={item.url}/><span className="score">Fit {Math.round(item.score * 100)}%</span></div>
+            <h3>{item.title}</h3>
+            <EvidenceMetadata id={item.citation_id} freshness={item.freshness}/>
+            <p className="pl-quote-label">Exact source quotation</p><blockquote>{item.passage}</blockquote>
+            <div className="source-row">{safeSourceUrl(item.url) && <a href={safeSourceUrl(item.url)} target="_blank" rel="noreferrer">Open original source <AppIcon name="external" size={15} /></a>}<span>{item.published_at ?? 'Publication date unknown'}</span></div>
+            <CitationViewer url={item.url} citationId={item.citation_id} />
+            <EvidenceNotes warnings={item.warnings}/>
+          </ScrollReveal>)}
         </div>
       </section>}
 

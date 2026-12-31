@@ -1,4 +1,6 @@
 import AppIcon from "./AppIcon";
+import { ScrollReveal, SourceDomain } from "./ResultPresentation";
+import QuackLoader, { QuackMark } from "./QuackLoader";
 import { API_URL } from "../api";
 import EditorialHero from "./EditorialHero";
 import { useNovaGuide } from "./Nova";
@@ -133,7 +135,7 @@ function SavedSources() {
 
         <EditorialHero kind="library" eyebrow="Personal evidence library" title={<>Your research.<br /><span className="pl-highlight">All the receipts.</span></>} description="Manage, revisit and search the sources you collected." action={
           <button className="library-refresh" onClick={fetchSources} disabled={loading || deleting !== null}>
-            <AppIcon name={loading ? "loading" : "refresh"} className={loading ? "pl-spin" : ""} /> {loading ? "Refreshing..." : "Refresh sources"}
+            {loading ? <QuackMark /> : <AppIcon name="refresh" />} {loading ? "Refreshing..." : "Refresh sources"}
           </button>
         } />
 
@@ -180,10 +182,7 @@ function SavedSources() {
         )}
 
         {loading && (
-          <div className="library-loading" role="status">
-            <AppIcon name="loading" size={25} className="pl-spin" />
-            Loading saved sources...
-          </div>
+          <QuackLoader title="Gathering your sources…" detail="Reading your saved evidence library." />
         )}
 
         {!loading && !error && sources.length === 0 && (
@@ -213,7 +212,7 @@ function SavedSources() {
           <section className="library-grid">
 
             {filteredSources.map((source) => (
-              <article
+              <ScrollReveal
                 className="library-card"
                 key={source.id}
               >
@@ -232,9 +231,8 @@ function SavedSources() {
                   {source.title || "Untitled Source"}
                 </h3>
 
-                <p className="library-url">
-                  {source.url}
-                </p>
+                <SourceDomain url={source.url} />
+                <p className="library-url">{source.url}</p>
 
                 <div className="library-metadata">
 
@@ -279,7 +277,7 @@ function SavedSources() {
 
                 </div>
 
-              </article>
+              </ScrollReveal>
             ))}
 
           </section>
